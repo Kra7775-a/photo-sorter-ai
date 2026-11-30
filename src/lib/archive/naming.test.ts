@@ -5,6 +5,7 @@ import {
   baseName,
   buildReportCsv,
   isImagePath,
+  parseReportCsv,
   safeFileName,
   safeFolderName,
   uniquePath,
@@ -126,10 +127,14 @@ describe("archiveOutputName", () => {
   });
 });
 
+const HEADER =
+  "\uFEFFsource,archived_name,category,score,margin,candidate,runner_up,status,error\r\n";
+
 describe("buildReportCsv", () => {
   const rows: ReportRow[] = [
     {
       source: "photos/cat.jpg",
+      archivedName: "animals/cat.jpg",
       category: "animals",
       score: 0.912345,
       margin: 0.5,
@@ -140,6 +145,7 @@ describe("buildReportCsv", () => {
     },
     {
       source: "notes.txt",
+      archivedName: "",
       category: "",
       score: null,
       margin: null,
@@ -150,6 +156,7 @@ describe("buildReportCsv", () => {
     },
     {
       source: 'photos/weird, "name".png',
+      archivedName: "",
       category: "",
       score: null,
       margin: null,
@@ -160,29 +167,31 @@ describe("buildReportCsv", () => {
     },
   ];
 
-  test("writes a header, a BOM and CRLF line endings", () => {
+  test("writes the new header, a BOM and CRLF line endings", () => {
     const csv = buildReportCsv(rows);
 
-    expect(
-      csv.startsWith("\uFEFFsource,category,score,margin,candidate,runner_up,status,error\r\n"),
-    ).toBe(true);
+    expect(csv.startsWith(HEADER)).toBe(true);
     expect(csv.endsWith("\r\n")).toBe(true);
+    expect(csv.replaceAll("\r\n", "")).not.toContain("\n");
   });
 
   test("formats scores and escapes commas and quotes", () => {
     const lines = buildReportCsv(rows).split("\r\n");
 
-    expect(lines[1]).toBe("photos/cat.jpg,animals,0.9123,0.5000,animals,people,sorted,");
-    expect(lines[2]).toBe("notes.txt,,,,,,skipped,not a supported image");
+    expect(lines[1]).toBe(
+      "photos/cat.jpg,animals/cat.jpg,animals,0.9123,0.5000,animals,people,sorted,",
+    );
+    expect(lines[2]).toBe("notes.txt,,,,,,,skipped,not a supported image");
     expect(lines[3]).toBe(
-      '"photos/weird, ""name"".png",,,,,,error,"decode failed: bad ""header"""',
+      '"photos/weird, ""name"".png",,,,,,,error,"decode failed: bad ""header"""',
     );
   });
 
-  test("writes review rows with a four-decimal margin and a blank runner-up", () => {
+  test("writes the archived review name alongside the evidence", () => {
     const csv = buildReportCsv([
       {
         source: "photos/uncertain.jpg",
+        archivedName: "review/uncertain.jpg",
         category: "review",
         score: 0.5,
         margin: 0.1234,
@@ -194,8 +203,8 @@ describe("buildReportCsv", () => {
     ]);
 
     expect(csv).toBe(
-      "\uFEFFsource,category,score,margin,candidate,runner_up,status,error\r\n" +
-        "photos/uncertain.jpg,review,0.5000,0.1234,buildings,,review,\r\n",
+      HEADER +
+        "photos/uncertain.jpg,review/uncertain.jpg,review,0.5000,0.1234,buildings,,review,\r\n",
     );
   });
 
@@ -210,15 +219,68 @@ describe("buildReportCsv", () => {
       },
     ]);
 
-    expect(csv).toBe(
-      "\uFEFFsource,category,score,margin,candidate,runner_up,status,error\r\n" +
-        "old.jpg,people,0.9000,,,,sorted,\r\n",
-    );
+    expect(csv).toBe(HEADER + "old.jpg,,people,0.9000,,,,sorted,\r\n");
   });
 
   test("returns just the header for an empty report", () => {
-    expect(buildReportCsv([])).toBe(
-      "\uFEFFsource,category,score,margin,candidate,runner_up,status,error\r\n",
-    );
+    expect(buildReportCsv([])).toBe(HEADER);
+  });
+});
+
+describe("parseReportCsv", () => {
+  test("round-trips an archived review name through build and parse", () => {
+    const row: ReportRow = {
+      source: "album/photo.jpg",
+      archivedName: "review/photo (2).jpg",
+      category: "review",
+      score: 0.5,
+      margin: 0.2,
+      candidate: "buildings",
+      runnerUp: "graphics",
+      status: "review",
+      error: "",
+    };
+
+    expect(parseReportCsv(buildReportCsv([row]))).toEqual([row]);
+  });
+
+  test("unescapes quoted commas and quotes in source and error", () => {
+    const row: ReportRow = {
+      source: 'photos/weird, "name".png',
+      archivedName: 'review/weird, "name".png',
+      category: "review",
+      score: 0.5,
+      margin: null,
+      candidate: "buildings",
+      runnerUp: null,
+      status: "error",
+      error: 'decode failed: bad "header", retry',
+    };
+
+    expect(parseReportCsv(buildReportCsv([row]))).toEqual([row]);
+  });
+
+  test("reads a legacy header without archived_name as an empty name", () => {
+    const csv =
+      "\uFEFFsource,category,score,margin,candidate,runner_up,status,error\r\n" +
+      "old.jpg,people,0.9000,,,,sorted,\r\n";
+
+    expect(parseReportCsv(csv)).toEqual([
+      {
+        source: "old.jpg",
+        archivedName: "",
+        category: "people",
+        score: 0.9,
+        margin: null,
+        candidate: "",
+        runnerUp: null,
+        status: "sorted",
+        error: "",
+      },
+    ]);
+  });
+
+  test("returns no rows for an empty report", () => {
+    expect(parseReportCsv(buildReportCsv([]))).toEqual([]);
   });
 });

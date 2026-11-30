@@ -94,7 +94,7 @@ test.describe("individual photo flow", () => {
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
 
-    await page.getByRole("button", { name: "Continue as guest" }).click();
+    await page.getByRole("link", { name: "Continue as guest" }).click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("textbox", { name: /Categories/ })).toBeVisible();
   });

@@ -73,6 +73,7 @@ function harness(options: Partial<SorterDeps> = {}) {
     setProgressSink: (next) => {
       sink = next;
     },
+    onReview: options.onReview,
   });
 
   return {
@@ -243,6 +244,23 @@ describe("createSorterController", () => {
     expect(h.snapshots.map((snapshot) => snapshot.busy)).toEqual([true, true, true, false]);
     expect(h.last().archiveBusy).toBe(false);
     expect(h.last().archiveProgress).toBeNull();
+  });
+
+  test("sortArchiveFile forwards onReview into sortArchive", async () => {
+    const onReview = mock<NonNullable<SorterDeps["onReview"]>>(() => undefined);
+    const h = harness({ onReview });
+
+    await h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+
+    expect(h.sortArchive.mock.calls[0][5]).toBe(onReview);
+  });
+
+  test("sortArchiveFile uses a supplied runId in the returned SyncRun", async () => {
+    const h = harness();
+
+    const run = await h.controller.sortArchiveFile(photo("holiday.zip"), LABELS, "supplied-run");
+
+    expect(run?.clientRunId).toBe("supplied-run");
   });
 
   test("sortArchiveFile sets failure and returns null when the archive fails", async () => {

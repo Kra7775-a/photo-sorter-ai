@@ -1,5 +1,6 @@
 import type { sortArchive } from "../archive/sort";
 import type { createEngine } from "../model/engine";
+import type { openReviewStore } from "../review/store";
 import type { SorterSnapshot } from "../sorter/controller";
 import type { SyncClient } from "../sync/client";
 import type { createSyncController, RunStatus } from "../sync/controller";
@@ -37,6 +38,7 @@ export type AppSnapshot = {
   runs: SyncRun[];
   runStatuses: Record<string, RunStatus>;
   historyBusy: boolean;
+  reviewPending: number;
 };
 
 type AuthError = { error?: { message?: string } | null };
@@ -70,6 +72,7 @@ export type AppControllerDeps = {
   storage: Pick<Storage, "getItem" | "setItem">;
   cookie: () => string;
   openStore: typeof openStore;
+  openReviewStore: typeof openReviewStore;
   createSyncController: typeof createSyncController;
   onSnapshot: (snapshot: AppSnapshot) => void;
 };
@@ -118,6 +121,7 @@ export function emptyAppSnapshot(): AppSnapshot {
     runs: [],
     runStatuses: {},
     historyBusy: false,
+    reviewPending: 0,
   };
 }
 

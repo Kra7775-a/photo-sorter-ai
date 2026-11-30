@@ -48,7 +48,7 @@ test.describe("archive sorting", () => {
       expect(report).toBeDefined();
       const csv = Buffer.from(await report!.getData(new Uint8ArrayWriter())).toString("utf8");
       expect(csv.split("\r\n")[0]).toBe(
-        "\uFEFFsource,category,score,margin,candidate,runner_up,status,error",
+        "\uFEFFsource,archived_name,category,score,margin,candidate,runner_up,status,error",
       );
     } finally {
       await zip.close();

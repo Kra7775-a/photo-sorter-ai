@@ -11,6 +11,7 @@ import {
 } from "@zip.js/zip.js";
 
 import type { Score } from "../model/protocol";
+import type { ReviewDraft } from "../review/types";
 import {
   BATCH_SIZE,
   sortArchive,
@@ -160,8 +161,10 @@ describe("sortArchive", () => {
 
     const report = await readText(entries, "report.csv");
 
-    expect(report).toContain("album/cat.jpg,people,0.7000,0.5000,people,animals,sorted,");
-    expect(report).toContain("album/notes.txt,,,,,,skipped,not a supported image");
+    expect(report).toContain(
+      "album/cat.jpg,people/cat.jpg,people,0.7000,0.5000,people,animals,sorted,",
+    );
+    expect(report).toContain("album/notes.txt,,,,,,,skipped,not a supported image");
   });
 
   test("refuses archives whose entry names escape the output directory", async () => {
@@ -194,8 +197,8 @@ describe("sortArchive", () => {
 
     const report = await readText(entries, "report.csv");
 
-    expect(report).toContain("a/fail.jpg,,,,,,error,decode failed");
-    expect(report).toContain("a/ok.jpg,nature,0.9000,0.4000,nature,other,sorted,");
+    expect(report).toContain("a/fail.jpg,,,,,,,error,decode failed");
+    expect(report).toContain("a/ok.jpg,nature/ok.jpg,nature,0.9000,0.4000,nature,other,sorted,");
   });
 
   test("records decompression failures in the report and continues", async () => {
@@ -216,8 +219,10 @@ describe("sortArchive", () => {
 
     const report = await readText(entries, "report.csv");
 
-    expect(report).toContain("a/bad.jpg,,,,,,error,");
-    expect(report).toContain("a/good.jpg,nature,0.9000,0.4000,nature,other,sorted,");
+    expect(report).toContain("a/bad.jpg,,,,,,,error,");
+    expect(report).toContain(
+      "a/good.jpg,nature/good.jpg,nature,0.9000,0.4000,nature,other,sorted,",
+    );
   });
 
   test("writes the report even when the archive has no images", async () => {
@@ -232,7 +237,7 @@ describe("sortArchive", () => {
 
     expect(names).toEqual(["report.csv"]);
     expect(await readText(entries, "report.csv")).toContain(
-      "readme.txt,,,,,,skipped,not a supported image",
+      "readme.txt,,,,,,,skipped,not a supported image",
     );
   });
 
@@ -282,6 +287,7 @@ describe("sortArchive", () => {
 
     expect(reviewRow).toEqual({
       source: "album/uncertain.jpg",
+      archivedName: "review/uncertain.jpg",
       category: "review",
       score: 0.5,
       margin: 0.2,
@@ -291,7 +297,7 @@ describe("sortArchive", () => {
       error: "",
     });
     expect(await readText(entries, "report.csv")).toContain(
-      "album/uncertain.jpg,review,0.5000,0.2000,buildings,graphics,review,",
+      "album/uncertain.jpg,review/uncertain.jpg,review,0.5000,0.2000,buildings,graphics,review,",
     );
   });
 
@@ -338,6 +344,7 @@ describe("sortArchive", () => {
     expect(result.counts).toEqual({ errors: 0, skipped: 0, sorted: 1, review: 0 });
     expect(result.report[0]).toEqual({
       source: "album/unknown.jpg",
+      archivedName: "_unsorted/unknown.jpg",
       category: "_unsorted",
       score: null,
       margin: null,
@@ -500,6 +507,68 @@ describe("sortArchive", () => {
     expect(result.report.map((row) => row.source)).toEqual(sources);
     expect(result.report[2].status).toBe("skipped");
     expect(progress.map((next) => next.current)).toEqual(["", ...sources]);
+  });
+
+  test("emits one review draft with the exact archived name and evidence", async () => {
+    const input = await makeArchive([{ name: "album/uncertain.jpg", data: "uncertain" }]);
+    const reviewed: ReviewDraft[] = [];
+    const result = await sortArchive(
+      input,
+      ["buildings", "graphics"],
+      async () => ({
+        scores: [
+          { label: "buildings", score: 0.5 },
+          { label: "graphics", score: 0.3 },
+        ],
+      }),
+      { onReview: (item) => reviewed.push(item) },
+    );
+
+    const { names } = await readArchive(result.blob);
+
+    expect(reviewed).toHaveLength(1);
+    expect(reviewed[0].source).toBe("album/uncertain.jpg");
+    expect(reviewed[0].archivedName).toBe("review/uncertain.jpg");
+    expect(reviewed[0].candidate).toBe("buildings");
+    expect(reviewed[0].runnerUp).toBe("graphics");
+    expect(reviewed[0].score).toBe(0.5);
+    expect(reviewed[0].margin).toBe(0.2);
+    expect(await reviewed[0].image.text()).toBe("uncertain");
+    expect(names).toContain(reviewed[0].archivedName);
+    expect(result.report[0].archivedName).toBe(reviewed[0].archivedName);
+  });
+
+  test("uses deduplicated names in drafts and still works without a callback", async () => {
+    const input = await makeArchive([
+      { name: "a/cat.jpg", data: "a" },
+      { name: "b/cat.jpg", data: "b" },
+    ]);
+    const classifyBatch: ClassifyBatch = async () => [
+      { scores: scoresFor("buildings", 0.5), ms: 1 },
+      { scores: scoresFor("buildings", 0.5), ms: 1 },
+    ];
+    const archivedNames: string[] = [];
+    const result = await sortArchive(
+      input,
+      ["buildings", "graphics"],
+      neverClassify,
+      { onReview: (item) => archivedNames.push(item.archivedName) },
+      classifyBatch,
+    );
+
+    expect(archivedNames).toEqual(["review/cat.jpg", "review/cat (2).jpg"]);
+    expect(result.report.map((row) => row.archivedName)).toEqual(archivedNames);
+    expect(await orderedEntryNames(result.blob)).toContain(archivedNames[1]);
+
+    const withoutCallback = await sortArchive(
+      input,
+      ["buildings", "graphics"],
+      neverClassify,
+      {},
+      classifyBatch,
+    );
+
+    expect(withoutCallback.counts.review).toBe(2);
   });
 });
 

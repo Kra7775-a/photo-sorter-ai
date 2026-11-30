@@ -28,10 +28,8 @@ function deferred<T>() {
   const promise = new Promise<T>((res) => {
     resolve = res;
   });
-
   return { promise, resolve };
 }
-
 function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
   const values = new Map<string, string>();
   if (initial.storedPref === true) {
@@ -142,12 +140,13 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
     storage,
     cookie: () => cookie,
     openStore,
+    openReviewStore: async () =>
+      ({ close: () => undefined }) as Awaited<ReturnType<AppControllerDeps["openReviewStore"]>>,
     createSyncController,
     onSnapshot: (snapshot) => {
       snapshots.push(snapshot);
     },
   });
-
   const apiCalls = (): number =>
     pushRun.mock.calls.length +
     pullRuns.mock.calls.length +
@@ -389,6 +388,7 @@ describe("createAppController", () => {
       runs: [],
       runStatuses: {},
       historyBusy: false,
+      reviewPending: 0,
     });
   });
 

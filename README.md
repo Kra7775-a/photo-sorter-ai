@@ -51,13 +51,15 @@ SvelteKit owns routing and layouts; the app is a client-only SPA (`ssr = false`,
 | `/`        | Landing   | Public intro; "Try without account" opens `/app`                |
 | `/sign-in` | Sign in   | Sign in / sign up, "Continue as guest" → `/app`                 |
 | `/app`     | Sorter    | Guest-first photo/ZIP sorting, history and the account chip     |
+| `/review`  | Review    | Local review queue: assign categories and rebuild the ZIP       |
 | `/help`    | Help      | Categories, ZIP contract, first run and offline use             |
 | `/privacy` | Privacy   | The shared privacy statement                                    |
 | `/about`   | About     | Project, stack and model limitations                            |
 
 Guests can open `/app` directly and sort without an account: sync stays off and no
 `/api` request is made unless the readable `photo-sorter-session=1` hint cookie
-exists. An account exists only for opt-in metadata sync. A returning user on
+exists. `/review` is guest-accessible too and never calls `/api`. An account exists
+only for opt-in metadata sync. A returning user on
 `/sign-in` redirects to `/app`. One `AppController` lives in
 `src/routes/+layout.svelte` for the whole SPA, so the loaded model and local history
 survive navigation between routes.
@@ -115,8 +117,9 @@ rules in `.dependency-cruiser.cjs` encode the decisions in `docs/adr/0001-vertic
 cycles, `src ↔ server`, domain → UI, UI leaf, feature-scope leaks, component scope, pages outside the root layout acting as a composition root, no client barrel imports and server route/bootstrap separation are all forbidden. `arch:graph` prints a Mermaid graph of the current dependencies.
 
 Playwright lives in `tests/e2e/` with fixtures in `tests/fixtures/`; it starts `dev:all`
-itself. Sorter flows start at `/app`; navigation and auth flows also use `/`,
-`/sign-in`, `/help`, `/privacy` and `/about`. Visual baselines capture `main` on
+itself. Sorter flows start at `/app`; the review flow goes from `/app` to `/review`,
+and navigation/auth flows also use `/`, `/sign-in`, `/help`, `/privacy` and `/about`.
+Visual baselines capture `main` on
 `/app` (the sorter empty state) and on `/` (the landing page) in the dark desktop,
 light desktop and dark mobile variants. First run after cloning:
 `bun x playwright install chromium`, then `bun run test:e2e --update-snapshots` to
@@ -156,8 +159,10 @@ You can select a `.zip` instead of individual photos. The archive is read one fi
 - only the file name is used; the original directories inside the archive are not preserved;
 - duplicate names get a ` (2)`, ` (3)` suffix;
 - `report.csv` at the root has a UTF-8 BOM and CRLF line endings; its header is
-  `source,category,score,margin,candidate,runner_up,status,error`, with scores and margins
-  written to 4 decimals;
+  `source,archived_name,category,score,margin,candidate,runner_up,status,error`, with
+  scores and margins written to 4 decimals. `archived_name` is the exact entry name in
+  the ZIP (for example `review/photo (2).jpg`) and lets a review rebuild map a file back
+  to its report row;
 - status is `sorted`, `review`, `skipped` or `error`; `candidate`, `runner_up` and `margin`
   record why an image was deferred;
 - non-images and files that fail to decode are not copied, but are listed in the report;
@@ -169,6 +174,22 @@ that don't provide a batch callback keep the per-image classification path.
 
 The sorted/review/skipped/error counts appear above the download link. Synced run metadata
 carries an optional `review` count, so runs recorded before the review bucket existed stay valid.
+
+### Review workflow
+
+Uncertain images are captured during sorting and persisted locally in IndexedDB together with
+the sorted ZIP. When a run has review items, a **Review** link appears in the app header and a
+direct link appears in the archive result card. The `/review` page shows them 50 at a time: a
+compact row has a thumbnail, source name, candidate with score, runner-up, a category selector
+and **Skip**; clicking the row expands a larger preview with the exact score and margin.
+
+**Save & rebuild ZIP** persists the decisions, moves assigned images out of `review/` into their
+chosen folders, rewrites `report.csv` and downloads the corrected archive. **Export report.csv**
+downloads the current review decisions as CSV, and **Save only** persists without rebuilding.
+After a successful rebuild, **Clear review data** removes the stored items and archive. The
+rebuild never re-runs the model and never uploads photos. Runs created before `archived_name`
+was added cannot be rebuilt; the page shows an explanatory empty state when the stored archive
+is missing.
 
 ### Why English labels
 
@@ -210,11 +231,14 @@ src/
     +layout.ts            SPA mode (ssr = false, prerender = false)
     +layout.svelte        root layout: one AppController, context, PWA registration
     +page.svelte          landing page wrapper
-    sign-in/, app/, help/, privacy/, about/  thin route wrappers
+    sign-in/, app/, review/, help/, privacy/, about/  thin route wrappers
     +error.svelte         not-found page
   lib/pages/              page components rendered by the route wrappers
   lib/app/
     controller.ts         auth/sync/labels/ZIP orchestration + tests
+  lib/review/
+    controller.ts         local review queue, save/rebuild/export + tests
+    store.ts, capture.ts, rebuild.ts, types.ts
   lib/ui/                 UI kit on bits-ui + OKLCH tokens (see docs/ui-kit.md)
   lib/sorter/
     controller.ts         photo/ZIP orchestrator with injected dependencies + tests

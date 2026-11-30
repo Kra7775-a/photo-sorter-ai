@@ -8,6 +8,7 @@ Xenova
 Yaniv
 Загрузки
 alinaqi
+anthropics
 autobuild
 bestpractices
 bunfig
@@ -27,11 +28,13 @@ indexeddb
 jfif
 kramarich
 lefthook
+Leonxlnx
 lombiq
 logit
 logits
 magicast
 maggy
+mattpocock
 miscalibrate
 notnull
 oklch
@@ -43,6 +46,8 @@ precaches
 prerender
 prerendered
 pretrained
+pbakaus
+rebuildable
 registrator
 rowless
 semgrep

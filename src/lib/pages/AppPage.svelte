@@ -21,6 +21,7 @@
 <AppHeader />
 
 <main class="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 p-6">
+  <h1 class="sr-only">AI Photo Sorter</h1>
   {#if view.syncNotice}
     <Alert tone="danger" role="status">{view.syncNotice}</Alert>
   {/if}
@@ -32,12 +33,14 @@
     onArchive={(file) => void app.handleArchive(file)}
   />
   {#if view.sorter.archiveProgress}
-    <ProgressPanel
-      label="Sorting archive"
-      percent={view.sorter.archivePercent}
-      valueNow={view.sorter.archivePercent}
-      caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
-    />
+    <div class="min-w-0 break-all">
+      <ProgressPanel
+        label="Sorting archive"
+        percent={view.sorter.archivePercent}
+        valueNow={view.sorter.archivePercent}
+        caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
+      />
+    </div>
   {/if}
   {#if view.sorter.archiveResult}
     <ArchiveResultCard result={view.sorter.archiveResult} />

@@ -62,5 +62,5 @@
     Sync stays off until you turn it on yourself in the account menu. Photos are never uploaded.
   </p>
 
-  <Button variant="soft" onclick={() => void goto("/app")}>Continue as guest</Button>
+  <Button href="/app" variant="soft">Continue as guest</Button>
 </main>

@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
-
-  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
 
   import { getAppContext } from "../app/context";
   import Dialog from "../ui/Dialog.svelte";
@@ -17,12 +15,9 @@
   const guestClass =
     "inline-flex h-9 items-center rounded-full border border-accent-line px-4 text-sm font-medium text-accent outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-focus";
 
-  async function goToHistory(event: MouseEvent): Promise<void> {
-    event.preventDefault();
-    await goto("/app#history");
-    await tick();
-    document.getElementById("history")?.scrollIntoView({ behavior: "smooth" });
-  }
+  const path = $derived(page.url.pathname);
+  const onSorter = $derived(path === "/app" && page.url.hash !== "#history");
+  const onHistory = $derived(path === "/app" && page.url.hash === "#history");
 </script>
 
 <header class="border-b border-line bg-panel">
@@ -35,9 +30,17 @@
       AI Photo Sorter
     </a>
     <nav class="flex flex-wrap items-center gap-4 text-sm" aria-label="App navigation">
-      <a href="/app" class={linkClass}>Sorter</a>
-      <a href="/app#history" class={linkClass} onclick={goToHistory}>History</a>
-      <a href="/help" class={linkClass}>Help</a>
+      <a href="/app" class={linkClass} aria-current={onSorter ? "page" : undefined}>Sorter</a>
+      {#if view.reviewPending > 0}
+        <a href="/review" class={linkClass} aria-current={path === "/review" ? "page" : undefined}
+          >Review</a
+        >
+      {/if}
+      <a href="/app#history" class={linkClass} aria-current={onHistory ? "page" : undefined}
+        >History</a
+      >
+      <a href="/help" class={linkClass} aria-current={path === "/help" ? "page" : undefined}>Help</a
+      >
     </nav>
     {#if account.email === null}
       <a href="/sign-in" class={guestClass}>Sign in</a>

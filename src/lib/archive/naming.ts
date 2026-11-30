@@ -23,6 +23,8 @@ export type ReportStatus = "sorted" | "skipped" | "error" | "review";
 
 export type ReportRow = {
   source: string;
+  // Exact ZIP entry name. Synced runs created before the review bucket lack it.
+  archivedName?: string;
   category: string;
   score: number | null;
   // Optional for synced runs created before the review bucket existed.
@@ -35,6 +37,7 @@ export type ReportRow = {
 
 const REPORT_HEADER = [
   "source",
+  "archived_name",
   "category",
   "score",
   "margin",
@@ -169,6 +172,7 @@ export function buildReportCsv(rows: readonly ReportRow[]): string {
     lines.push(
       [
         row.source,
+        row.archivedName ?? "",
         row.category,
         row.score === null ? "" : row.score.toFixed(4),
         row.margin == null ? "" : row.margin.toFixed(4),
@@ -184,4 +188,84 @@ export function buildReportCsv(rows: readonly ReportRow[]): string {
 
   // BOM keeps non-ASCII filenames readable in Excel; CRLF is the CSV default.
   return `${UTF8_BOM}${lines.join("\r\n")}\r\n`;
+}
+
+/** Splits one CSV record, unescaping doubled quotes inside quoted cells. */
+function parseCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+
+    if (quoted) {
+      if (char === '"') {
+        if (line[index + 1] === '"') {
+          cell += '"';
+          index += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell += char;
+      }
+
+      continue;
+    }
+
+    if (char === '"' && cell === "") {
+      quoted = true;
+    } else if (char === ",") {
+      cells.push(cell);
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+
+  cells.push(cell);
+
+  return cells;
+}
+
+function numericCell(value: string): number | null {
+  if (value === "") {
+    return null;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : null;
+}
+
+/** Reads a report written by `buildReportCsv`, including legacy 8-column files. */
+export function parseReportCsv(csv: string): ReportRow[] {
+  const text = csv.startsWith(UTF8_BOM) ? csv.slice(UTF8_BOM.length) : csv;
+  const [headerLine = "", ...dataLines] = text.split("\r\n").filter((line) => line !== "");
+
+  if (headerLine === "") {
+    return [];
+  }
+
+  const header = parseCsvLine(headerLine);
+  const archivedColumn = header.indexOf("archived_name");
+  const cell = (cells: string[], name: string): string => cells[header.indexOf(name)] ?? "";
+
+  return dataLines.map((line) => {
+    const cells = parseCsvLine(line);
+    const runnerUp = cell(cells, "runner_up");
+
+    return {
+      source: cell(cells, "source"),
+      archivedName: archivedColumn === -1 ? "" : (cells[archivedColumn] ?? ""),
+      category: cell(cells, "category"),
+      score: numericCell(cell(cells, "score")),
+      margin: numericCell(cell(cells, "margin")),
+      candidate: cell(cells, "candidate"),
+      runnerUp: runnerUp === "" ? null : runnerUp,
+      status: cell(cells, "status") as ReportStatus,
+      error: cell(cells, "error"),
+    };
+  });
 }

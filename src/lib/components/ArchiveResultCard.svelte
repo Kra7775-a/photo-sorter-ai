@@ -17,7 +17,7 @@
 
 <Alert tone="accent">
   <div class="flex flex-wrap items-center gap-3">
-    <Button href={result.url} download={result.name} size="sm">
+    <Button href={result.url} download={result.name} size="sm" class="min-h-11 max-w-full truncate">
       <Icon name="download" />
       Download {result.name}
     </Button>
@@ -32,11 +32,21 @@
       {reviewCount === 1 ? "file needs" : "files need"} manual review in
       <span class="font-medium text-ink">review/</span>.
     </p>
+    <a
+      href="/review"
+      class="rounded text-xs text-accent underline outline-none hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-focus"
+    >
+      Review uncertain photos →
+    </a>
   {/if}
 
   {#if result.failures.length > 0}
     <details class="text-xs">
-      <summary class="cursor-pointer text-ink-muted">Files with errors</summary>
+      <summary
+        class="cursor-pointer rounded text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        Files with errors
+      </summary>
       <ul class="mt-2 flex flex-col gap-1">
         {#each result.failures as issue (issue.source)}
           <li class="break-all">

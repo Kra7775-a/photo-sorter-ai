@@ -2,6 +2,7 @@ import type { Counts } from "#shared/counts";
 
 import type { ArchiveProgress, ClassifyImage, SortArchiveResult } from "../archive/sort";
 import type { ClassifyResult, Score } from "../model/protocol";
+import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
 
 export type SorterItem = { id: number; ms: number; name: string; scores: Score[]; url: string };
@@ -36,7 +37,9 @@ export type SorterDeps = {
     classify: ClassifyImage,
     onProgress: (p: ArchiveProgress) => void,
     classifyBatch?: (images: Blob[], labels: string[]) => Promise<ClassifyResult[]>,
+    onReview?: (item: ReviewDraft) => void,
   ): Promise<SortArchiveResult>;
+  onReview?: (item: ReviewDraft) => void;
   createUrl(blob: Blob): string;
   revokeUrl(url: string): void;
   now(): number;
@@ -48,7 +51,12 @@ export type SorterDeps = {
 
 export type SorterController = {
   classifyFiles(files: readonly File[], labels: string[]): Promise<void>;
-  sortArchiveFile(file: File, labels: string[]): Promise<SyncRun | null>;
+  sortArchiveFile(
+    file: File,
+    labels: string[],
+    runId?: string,
+    onReview?: (item: ReviewDraft) => void,
+  ): Promise<SyncRun | null>;
   dispose(): void;
 };
 
@@ -154,7 +162,12 @@ export function createSorterController(deps: SorterDeps): SorterController {
     }
   }
 
-  async function sortArchiveFile(file: File, labels: string[]): Promise<SyncRun | null> {
+  async function sortArchiveFile(
+    file: File,
+    labels: string[],
+    runId?: string,
+    onReview = deps.onReview,
+  ): Promise<SyncRun | null> {
     if (archiveBusy) {
       return null;
     }
@@ -189,6 +202,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
           emit();
         },
         (images, labels) => deps.classifyBatch(images, labels),
+        onReview,
       );
 
       if (disposed) {
@@ -205,7 +219,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
       };
 
       return {
-        clientRunId: deps.uuid(),
+        clientRunId: runId ?? deps.uuid(),
         sourceName: result.fileName,
         createdAt: deps.now(),
         counts: result.counts,

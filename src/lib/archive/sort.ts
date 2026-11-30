@@ -3,6 +3,7 @@ import { downloadZip } from "client-zip";
 import type { Counts } from "#shared/counts";
 
 import type { ClassifyResult, Score } from "../model/protocol";
+import type { ReviewDraft } from "../review/types";
 import { decideCategory } from "./decision";
 import {
   archiveOutputName,
@@ -50,6 +51,7 @@ export type ArchiveProgress = {
 
 export type SortArchiveOptions = {
   onProgress?: (progress: ArchiveProgress) => void;
+  onReview?: (item: ReviewDraft) => void;
 };
 
 export type SortArchiveResult = {
@@ -135,6 +137,7 @@ export async function sortArchive(
     ): void {
       report.push({
         source,
+        archivedName: "",
         category: "",
         score: null,
         margin: null,
@@ -151,9 +154,11 @@ export async function sortArchive(
       const decision = decideCategory(scores);
       const folder = decision?.category ?? safeFolderName("");
       const review = decision?.review === true;
-
+      const outputName = safeFileName(baseName(item.source));
+      const name = uniquePath(`${folder}/${outputName}`, usedPaths);
       report.push({
         source: item.source,
+        archivedName: name,
         category: review ? "review" : folder,
         score: decision?.score ?? null,
         margin: decision?.margin ?? null,
@@ -164,14 +169,19 @@ export async function sortArchive(
       });
       done += 1;
       options.onProgress?.({ done, total, current: item.source });
+      if (review) {
+        options.onReview?.({
+          source: item.source,
+          archivedName: name,
+          candidate: decision.candidate,
+          runnerUp: decision.runnerUp,
+          score: decision.score,
+          margin: decision.margin,
+          image: item.image,
+        });
+      }
 
-      const outputName = safeFileName(baseName(item.source));
-
-      return {
-        name: uniquePath(review ? `review/${outputName}` : `${folder}/${outputName}`, usedPaths),
-        input: item.image,
-        lastModified: item.lastModified,
-      };
+      return { name, input: item.image, lastModified: item.lastModified };
     }
 
     async function* flushBatch(): AsyncGenerator<OutputEntry> {

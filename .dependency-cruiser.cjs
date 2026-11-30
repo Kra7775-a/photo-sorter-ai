@@ -54,7 +54,7 @@ module.exports = {
       name: "domain-no-ui",
       severity: "error",
       comment: "Domain controllers must not import UI or app wiring.",
-      from: { path: "^src/lib/(archive|model|sorter|sync)/" },
+      from: { path: "^src/lib/(archive|model|review|sorter|sync)/" },
       to: { path: "^src/lib/(ui|components|app)/" },
     },
     {
@@ -89,6 +89,16 @@ module.exports = {
       },
     },
     {
+      name: "review-scope",
+      severity: "error",
+      comment: "Review modules stay in their slice; rebuild may use archive helpers.",
+      from: { path: "^src/lib/review/" },
+      to: {
+        path: "^src/lib/",
+        pathNot: "^src/lib/review/|^src/lib/archive/(naming|sort)[.]ts$",
+      },
+    },
+    {
       name: "sync-scope",
       severity: "error",
       comment: "Sync modules stay inside the sync feature.",
@@ -113,7 +123,7 @@ module.exports = {
       from: { path: "^src/lib/pages/" },
       to: {
         path: "^src/lib/",
-        pathNot: "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/)",
+        pathNot: "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/|review/)",
       },
     },
     {
@@ -125,7 +135,7 @@ module.exports = {
         path: "^src/lib/",
         // $app/* imports are virtual modules, so they never match ^src/lib/.
         pathNot:
-          "^src/lib/(pages|components|ui|app/(context|controller|copy)|archive/sort|model/engine|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
+          "^src/lib/(pages|components|ui|app/(context|controller|copy)|archive/sort|model/engine|review/controller|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
       },
     },
     {

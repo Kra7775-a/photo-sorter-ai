@@ -25,6 +25,12 @@
 
   const ordered = $derived([...runs].sort((left, right) => right.createdAt - left.createdAt));
   let expanded = $state<Set<string>>(new Set());
+  let pendingDelete = $state<string | null>(null);
+
+  async function confirmDelete(run: SyncRun): Promise<void> {
+    pendingDelete = null;
+    await onDelete(run);
+  }
 
   async function toggle(id: string): Promise<void> {
     const next = new Set(expanded);
@@ -76,23 +82,43 @@
                   type="button"
                   onclick={() => void toggle(run.clientRunId)}
                   aria-expanded={expanded.has(run.clientRunId)}
-                  class="flex min-w-0 flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  class="flex min-w-0 flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   <span class="truncate text-sm font-medium text-ink">{run.sourceName}</span>
                   <span class="text-xs text-ink-muted">{formatDate(run.createdAt)}</span>
                 </button>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3">
                   <Badge tone={STATUS[status].tone}>{STATUS[status].text}</Badge>
+                  {#if pendingDelete === run.clientRunId}
+                    <span class="text-xs text-ink-muted">Delete this run?</span>
+                  {/if}
                   <Button
                     variant="ghost"
                     size="sm"
-                    onclick={() => onDelete(run)}
+                    onclick={() => {
+                      if (pendingDelete === run.clientRunId) {
+                        void confirmDelete(run);
+                      } else {
+                        pendingDelete = run.clientRunId;
+                      }
+                    }}
                     disabled={busy}
-                    class="min-h-6 text-ink-muted underline hover:text-danger"
+                    class="min-h-11 text-ink-muted underline hover:text-danger"
                   >
-                    Delete
+                    {pendingDelete === run.clientRunId ? "Confirm delete" : "Delete"}
                   </Button>
+                  {#if pendingDelete === run.clientRunId}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onclick={() => (pendingDelete = null)}
+                      disabled={busy}
+                      class="min-h-11 text-ink-muted underline hover:text-ink"
+                    >
+                      Cancel
+                    </Button>
+                  {/if}
                 </div>
               </div>
 
