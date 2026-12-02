@@ -95,7 +95,7 @@ module.exports = {
       from: { path: "^src/lib/review/" },
       to: {
         path: "^src/lib/",
-        pathNot: "^src/lib/review/|^src/lib/archive/(naming|sort)[.]ts$",
+        pathNot: "^src/lib/review/|^src/lib/archive/(naming|sort)[.]ts$|^src/lib/db[.]ts$",
       },
     },
     {
@@ -103,7 +103,7 @@ module.exports = {
       severity: "error",
       comment: "Sync modules stay inside the sync feature.",
       from: { path: "^src/lib/sync/" },
-      to: { path: "^src/lib/", pathNot: "^src/lib/sync/" },
+      to: { path: "^src/lib/", pathNot: "^src/lib/sync/|^src/lib/db[.]ts$" },
     },
     {
       name: "components-scope",

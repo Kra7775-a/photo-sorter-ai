@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from "idb";
 
 import { buildReportCsv, type ReportRow } from "../archive/naming";
+import { DB_NAME, DB_VERSION } from "../db";
 import { reviewArchive } from "./rebuild";
 import { openReviewStore, type ReviewStore } from "./store";
 import type { ReviewItem } from "./types";
@@ -56,9 +57,6 @@ type CategoryDb = DBSchema & {
   };
   corrections: { key: string; value: CorrectionRecord; indexes: { byRun: string } };
 };
-
-const DB_NAME = "photo-sorter-sync";
-const DB_VERSION = 3;
 
 const emptySnapshot = (): ReviewSnapshot => ({
   items: [],

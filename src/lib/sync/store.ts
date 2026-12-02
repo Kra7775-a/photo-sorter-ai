@@ -1,9 +1,8 @@
-import { openDB, type DBSchema } from "idb";
+import type { DBSchema } from "idb";
 
+import { openLocalDb } from "../db";
 import type { SyncRun, SyncSettings } from "./types";
 
-const DB_NAME = "photo-sorter-sync";
-const DB_VERSION = 3;
 const SETTINGS_KEY = "current";
 
 type SyncDb = DBSchema & {
@@ -31,33 +30,7 @@ export type SyncStore = {
 
 /** Opens the offline-first database; store creation is idempotent across both v2 consumers. */
 export async function openStore(): Promise<SyncStore> {
-  const db = await openDB<SyncDb>(DB_NAME, DB_VERSION, {
-    upgrade(database) {
-      if (!database.objectStoreNames.contains("runs")) {
-        database.createObjectStore("runs", { keyPath: "clientRunId" });
-      }
-      if (!database.objectStoreNames.contains("settings")) {
-        database.createObjectStore("settings");
-      }
-      if (!database.objectStoreNames.contains("outbox")) {
-        database.createObjectStore("outbox");
-      }
-      if (!database.objectStoreNames.contains("reviewItems")) {
-        const items = database.createObjectStore("reviewItems", { keyPath: "id" });
-        items.createIndex("byRun", "runId");
-      }
-      if (!database.objectStoreNames.contains("reviewArchives")) {
-        database.createObjectStore("reviewArchives");
-      }
-      if (!database.objectStoreNames.contains("categories")) {
-        database.createObjectStore("categories", { keyPath: "label" });
-      }
-      if (!database.objectStoreNames.contains("corrections")) {
-        const corrections = database.createObjectStore("corrections", { keyPath: "id" });
-        corrections.createIndex("byRun", "runId");
-      }
-    },
-  });
+  const db = await openLocalDb<SyncDb>();
 
   return {
     getRuns: () => db.getAll("runs"),

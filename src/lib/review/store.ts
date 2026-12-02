@@ -1,9 +1,7 @@
-import { openDB, type DBSchema } from "idb";
+import type { DBSchema } from "idb";
 
+import { openLocalDb } from "../db";
 import type { ReviewItem } from "./types";
-
-const DB_NAME = "photo-sorter-sync";
-const DB_VERSION = 3;
 
 export type ReviewStore = {
   getPending(runId: string): Promise<ReviewItem[]>;
@@ -28,35 +26,7 @@ type ReviewDb = DBSchema & {
 
 /** Opens the local review queue in the shared sync database; no server calls. */
 export async function openReviewStore(): Promise<ReviewStore> {
-  const db = await openDB<ReviewDb>(DB_NAME, DB_VERSION, {
-    upgrade(database) {
-      // Both stores share one database, so every upgrade is idempotent and
-      // creates the full schema regardless of which store opens first.
-      if (!database.objectStoreNames.contains("runs")) {
-        database.createObjectStore("runs", { keyPath: "clientRunId" });
-      }
-      if (!database.objectStoreNames.contains("settings")) {
-        database.createObjectStore("settings");
-      }
-      if (!database.objectStoreNames.contains("outbox")) {
-        database.createObjectStore("outbox");
-      }
-      if (!database.objectStoreNames.contains("reviewItems")) {
-        const items = database.createObjectStore("reviewItems", { keyPath: "id" });
-        items.createIndex("byRun", "runId");
-      }
-      if (!database.objectStoreNames.contains("reviewArchives")) {
-        database.createObjectStore("reviewArchives");
-      }
-      if (!database.objectStoreNames.contains("categories")) {
-        database.createObjectStore("categories", { keyPath: "label" });
-      }
-      if (!database.objectStoreNames.contains("corrections")) {
-        const corrections = database.createObjectStore("corrections", { keyPath: "id" });
-        corrections.createIndex("byRun", "runId");
-      }
-    },
-  });
+  const db = await openLocalDb<ReviewDb>();
 
   return {
     getPending: (runId) => db.getAllFromIndex("reviewItems", "byRun", runId),

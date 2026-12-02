@@ -1,9 +1,7 @@
-import { openDB, type DBSchema } from "idb";
+import type { DBSchema } from "idb";
 
+import { openLocalDb } from "../db";
 import type { CategoryProfile, CategoryStore, Correction } from "./types";
-
-const DB_NAME = "photo-sorter-sync";
-const DB_VERSION = 3;
 
 type CategoryDb = DBSchema & {
   runs: { key: string; value: unknown };
@@ -17,35 +15,7 @@ type CategoryDb = DBSchema & {
 
 /** Opens the shared local database; no server calls and no photos leave the device. */
 export async function openCategoryStore(): Promise<CategoryStore> {
-  const db = await openDB<CategoryDb>(DB_NAME, DB_VERSION, {
-    upgrade(database) {
-      // All three stores share one database, so every upgrade is idempotent and
-      // creates the full schema regardless of which store opens first.
-      if (!database.objectStoreNames.contains("runs")) {
-        database.createObjectStore("runs", { keyPath: "clientRunId" });
-      }
-      if (!database.objectStoreNames.contains("settings")) {
-        database.createObjectStore("settings");
-      }
-      if (!database.objectStoreNames.contains("outbox")) {
-        database.createObjectStore("outbox");
-      }
-      if (!database.objectStoreNames.contains("reviewItems")) {
-        const items = database.createObjectStore("reviewItems", { keyPath: "id" });
-        items.createIndex("byRun", "runId");
-      }
-      if (!database.objectStoreNames.contains("reviewArchives")) {
-        database.createObjectStore("reviewArchives");
-      }
-      if (!database.objectStoreNames.contains("categories")) {
-        database.createObjectStore("categories", { keyPath: "label" });
-      }
-      if (!database.objectStoreNames.contains("corrections")) {
-        const corrections = database.createObjectStore("corrections", { keyPath: "id" });
-        corrections.createIndex("byRun", "runId");
-      }
-    },
-  });
+  const db = await openLocalDb<CategoryDb>();
 
   return {
     all: () => db.getAll("categories"),
