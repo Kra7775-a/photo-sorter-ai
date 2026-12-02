@@ -2,9 +2,11 @@
   import { onMount } from "svelte";
 
   import { getAppContext } from "../app/context";
+  import { PHOTO_ARCHIVE_PROFILE, profilesForPreset } from "../categories/profiles";
   import { openCategoryStore } from "../categories/store";
   import type { CategoryProfile, CategoryStore } from "../categories/types";
   import Button from "../ui/Button.svelte";
+  import Dialog from "../ui/Dialog.svelte";
   import { textFieldVariants } from "../ui/TextField.svelte";
   import CategoriesField from "./CategoriesField.svelte";
 
@@ -27,6 +29,7 @@
   let rows = $state<Row[]>([]);
   let store: CategoryStore | null = null;
   let error = $state<string | null>(null);
+  let confirmPreset = $state(false);
   let disposed = false;
 
   const parseLabels = (text: string): string[] =>
@@ -156,6 +159,26 @@
     rows = parseLabels(next).map((label) => previous.get(label) ?? makeRow(label));
     app.updateLabels(next);
   }
+
+  /** Overwrites labels and hints from the preset; learned examples for kept labels stay. */
+  async function applyPreset(): Promise<void> {
+    if (store === null) {
+      return;
+    }
+    try {
+      const profiles = await store.all();
+      const next = profilesForPreset(PHOTO_ARCHIVE_PROFILE, profiles, Date.now());
+      for (const profile of next) {
+        await store.put(profile);
+      }
+      const byLabel = new Map(next.map((profile) => [profile.label, profile]));
+      rows = PHOTO_ARCHIVE_PROFILE.labels.map((label) => makeRow(label, byLabel.get(label)));
+      app.updateLabels(PHOTO_ARCHIVE_PROFILE.labels.join("\n"));
+      confirmPreset = false;
+    } catch (error_) {
+      setError(error_);
+    }
+  }
 </script>
 
 <div class="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3">
@@ -164,8 +187,25 @@
       <h2 class="text-sm font-medium text-ink">Categories</h2>
       <p class="text-xs text-ink-muted">Hints and examples stay on this device.</p>
     </div>
-    <Button size="sm" class="min-h-11" onclick={addCategory}>+ Add category</Button>
+    <div class="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="soft" class="min-h-11" onclick={() => (confirmPreset = true)}
+        >Use photo-archive preset</Button
+      >
+      <Button size="sm" class="min-h-11" onclick={addCategory}>+ Add category</Button>
+    </div>
   </div>
+
+  <Dialog bind:open={confirmPreset} size="sm">
+    {#snippet title()}Replace categories?{/snippet}
+    {#snippet description()}
+      Replaces the labels and hints with the photo-archive preset. Learned examples for labels that
+      remain are kept.
+    {/snippet}
+    <Button size="sm" variant="soft" class="mr-2" onclick={() => (confirmPreset = false)}
+      >Cancel</Button
+    >
+    <Button size="sm" tone="danger" onclick={() => void applyPreset()}>Confirm</Button>
+  </Dialog>
 
   {#each rows as row (row.key)}
     <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">

@@ -215,6 +215,11 @@ profile but keeps the correction history. The plain label list is still availabl
 **Advanced: edit labels as text**. Every label change calls `app.updateLabels`, so sync settings
 keep a plain `string[]` and never carry hints or examples.
 
+The opt-in **Use photo-archive preset** button applies the seven labels and English hints measured
+for photo archives after a **Replace categories?** confirmation. Cancel leaves everything as it was;
+confirming overwrites every label's hint, keeps learned example counts for labels that remain and
+leaves unused profiles in the local store. Nothing is uploaded or sent to the server.
+
 Profiles live in the shared IndexedDB (version 3) as `{ label, hint, exampleIds, updatedAt }`.
 A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
 base prompts; an empty hint reproduces the old embeddings exactly. Moving an uncertain photo
