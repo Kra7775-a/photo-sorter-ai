@@ -1,11 +1,18 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { createEngine } from "./engine";
-import type { LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
+import type {
+  BatchResult,
+  ClassifyResponse,
+  LoadProgress,
+  WorkerRequest,
+  WorkerResponse,
+} from "./protocol";
 
 const NativeWorker = globalThis.Worker;
 const IMAGE = new Blob(["not a real image"], { type: "image/jpeg" });
 const LABELS = ["cat", "dog"];
+const EMBEDDING = [1, 0];
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -88,11 +95,25 @@ describe("createEngine", () => {
     expect(request).toMatchObject({ type: "classify", image: IMAGE, labels: LABELS });
 
     const scores = [{ label: "cat", score: 0.9 }];
+    const stray: ClassifyResponse = {
+      type: "result",
+      id: "stray",
+      scores,
+      ms: 1,
+      embedding: [0, 1],
+    };
+    const response: ClassifyResponse = {
+      type: "result",
+      id: request.id,
+      scores,
+      ms: 42,
+      embedding: EMBEDDING,
+    };
 
-    worker.emit({ type: "result", id: "stray", scores, ms: 1 });
-    worker.emit({ type: "result", id: request.id, scores, ms: 42 });
+    worker.emit(stray);
+    worker.emit(response);
 
-    expect(await result).toEqual({ scores, ms: 42 });
+    expect(await result).toEqual({ scores, ms: 42, embedding: EMBEDDING });
   });
 
   test("classifyBatch posts one batch request and resolves its results", async () => {
@@ -100,8 +121,8 @@ describe("createEngine", () => {
     const worker = latestWorker();
     const second = new Blob(["second image"], { type: "image/jpeg" });
     const results = [
-      { ms: 11, scores: [{ label: "cat", score: 0.9 }] },
-      { ms: 12, scores: [{ label: "dog", score: 0.8 }] },
+      { ms: 11, scores: [{ label: "cat", score: 0.9 }], embedding: [1, 0] },
+      { ms: 12, scores: [{ label: "dog", score: 0.8 }], embedding: [0, 1] },
     ];
     const pending = engine.classifyBatch([IMAGE, second], LABELS);
 
@@ -113,9 +134,21 @@ describe("createEngine", () => {
     });
     expect(typeof worker.posted[0].id).toBe("string");
 
-    worker.emit({ type: "batch-result", id: worker.posted[0].id, results });
+    const response: BatchResult = {
+      type: "batch-result",
+      id: worker.posted[0].id,
+      results,
+    };
 
-    expect(await pending).toEqual(results);
+    worker.emit(response);
+
+    const resolved = await pending;
+
+    expect(resolved).toEqual(results);
+    expect(resolved.map((entry) => entry.embedding)).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
   });
 
   test("classifyBatch with no images resolves without posting", async () => {
@@ -133,8 +166,8 @@ describe("createEngine", () => {
     const firstId = worker.posted[0].id;
     const second = engine.classifyBatch([IMAGE], LABELS);
     const secondId = worker.posted[1].id;
-    const firstResults = [{ ms: 1, scores: [{ label: "cat", score: 0.7 }] }];
-    const secondResults = [{ ms: 2, scores: [{ label: "dog", score: 0.8 }] }];
+    const firstResults = [{ ms: 1, scores: [{ label: "cat", score: 0.7 }], embedding: [1, 0] }];
+    const secondResults = [{ ms: 2, scores: [{ label: "dog", score: 0.8 }], embedding: [0, 1] }];
 
     worker.emit({ type: "batch-result", id: "stray", results: firstResults });
     worker.emit({ type: "batch-result", id: secondId, results: secondResults });
@@ -181,10 +214,10 @@ describe("createEngine", () => {
     const scores = [{ label: "dog", score: 0.8 }];
 
     worker.emit({ type: "error", id: failingId, message: "decode failed" });
-    worker.emit({ type: "result", id: succeedingId, scores, ms: 5 });
+    worker.emit({ type: "result", id: succeedingId, scores, ms: 5, embedding: EMBEDDING });
 
     expect(await failingMessage).toBe("decode failed");
-    expect(await succeeding).toEqual({ scores, ms: 5 });
+    expect(await succeeding).toEqual({ scores, ms: 5, embedding: EMBEDDING });
   });
 
   test("dispose rejects pending work, terminates the worker and blocks new work", async () => {

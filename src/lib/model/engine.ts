@@ -73,7 +73,11 @@ export function createEngine(options: EngineOptions = {}): Engine {
     }
 
     if (entry.kind === "classify") {
-      entry.resolve({ ms: message.ms, scores: message.scores });
+      entry.resolve({
+        ms: message.ms,
+        scores: message.scores,
+        embedding: message.embedding,
+      });
     }
   };
 

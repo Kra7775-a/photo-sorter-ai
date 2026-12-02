@@ -27,6 +27,7 @@ const item = (
   runnerUp: "city",
   score: 0.62,
   margin: 0.14,
+  embedding: [0.6, 0.8],
   image: new Blob([id], { type: "image/jpeg" }),
   category,
   createdAt,
@@ -125,6 +126,29 @@ describe("IndexedDB review store", () => {
     const otherRun = await store.getPending("b");
     expect(otherRun.map((entry) => entry.id)).toEqual(["b-1"]);
     expect(await store.getPending("missing")).toEqual([]);
+  });
+
+  test("round-trips embeddings and accepts legacy items without them", async () => {
+    store = await openReviewStore();
+    const legacy = item("legacy-1", "review", 1) as Partial<ReviewItem>;
+
+    delete legacy.embedding;
+    await store.putRun(
+      "review",
+      [item("i1", "review", 1), legacy as ReviewItem],
+      new Blob(["zip"]),
+    );
+
+    const pending = await store.getPending("review");
+    expect(pending).toHaveLength(2);
+    expect(pending.find((entry) => entry.id === "i1")?.embedding).toEqual([0.6, 0.8]);
+    expect(pending.find((entry) => entry.id === "legacy-1")?.embedding).toBeUndefined();
+
+    await store.setCategory("legacy-1", "nature");
+    const afterUpdate = await store.getPending("review");
+    const updated = afterUpdate.find((entry) => entry.id === "legacy-1");
+    expect(updated?.category).toBe("nature");
+    expect(updated?.embedding).toBeUndefined();
   });
 
   test("returns the most recent run with items, or null when empty", async () => {

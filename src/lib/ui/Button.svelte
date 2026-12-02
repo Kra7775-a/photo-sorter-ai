@@ -66,6 +66,13 @@
     disabled?: boolean;
     loading?: boolean;
     type?: "button" | "submit" | "reset";
+    /** Keep native button semantics and focus ring, but supply all visual classes. */
+    bare?: boolean;
+    ariaLabel?: string;
+    ariaExpanded?: boolean;
+    ariaControls?: string;
+    ariaCurrent?: "page" | "step" | "location" | "date" | "time" | boolean;
+    title?: string;
     class?: string;
     onclick?: (event: MouseEvent) => void;
     children?: Snippet;
@@ -80,18 +87,46 @@
     disabled = false,
     loading = false,
     type = "button",
+    bare = false,
+    ariaLabel,
+    ariaExpanded,
+    ariaControls,
+    ariaCurrent,
+    title,
     class: className = "",
     onclick,
     children,
   }: Props = $props();
 
-  const classes = $derived(`${buttonVariants({ variant, size, tone })} ${className}`);
+  const bareClasses =
+    "inline-flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+  const classes = $derived(
+    `${bare ? bareClasses : buttonVariants({ variant, size, tone })} ${className}`.trim(),
+  );
 
   // bits-ui switches to an anchor when `href` is set: `type` is invalid there.
   const rootProps = $derived(
     href
-      ? { href, download, disabled, onclick, "aria-busy": loading || undefined }
-      : { type, disabled, onclick, "aria-busy": loading || undefined },
+      ? {
+          href,
+          download,
+          disabled,
+          onclick,
+          "aria-busy": loading || undefined,
+          "aria-label": ariaLabel,
+          "aria-current": ariaCurrent,
+          title,
+        }
+      : {
+          type,
+          disabled,
+          onclick,
+          "aria-busy": loading || undefined,
+          "aria-label": ariaLabel,
+          "aria-expanded": ariaExpanded,
+          "aria-controls": ariaControls,
+          title,
+        },
   );
 </script>
 

@@ -2,7 +2,7 @@ import { downloadZip } from "client-zip";
 
 import type { Counts } from "#shared/counts";
 
-import type { ClassifyResult, Score } from "../model/protocol";
+import type { ClassifyResult } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import { decideCategory } from "./decision";
 import {
@@ -16,10 +16,7 @@ import {
   type ReportRow,
 } from "./naming";
 
-export type ClassifyImage = (
-  image: Blob,
-  labels: string[],
-) => Promise<Pick<ClassifyResult, "scores">>;
+export type ClassifyImage = (image: Blob, labels: string[]) => Promise<ClassifyResult>;
 
 export type ClassifyBatch = (images: Blob[], labels: string[]) => Promise<ClassifyResult[]>;
 
@@ -150,8 +147,8 @@ export async function sortArchive(
       options.onProgress?.({ done, total, current: source });
     }
 
-    function classifiedEntry(item: Pending, scores: Score[]): OutputEntry {
-      const decision = decideCategory(scores);
+    function classifiedEntry(item: Pending, result: ClassifyResult): OutputEntry {
+      const decision = decideCategory(result.scores);
       const folder = decision?.category ?? safeFolderName("");
       const review = decision?.review === true;
       const outputName = safeFileName(baseName(item.source));
@@ -178,6 +175,7 @@ export async function sortArchive(
           score: decision.score,
           margin: decision.margin,
           image: item.image,
+          embedding: result.embedding,
         });
       }
 
@@ -197,7 +195,7 @@ export async function sortArchive(
           try {
             const result = await classify(item.image, activeLabels);
 
-            yield classifiedEntry(item, result.scores);
+            yield classifiedEntry(item, result);
           } catch (error) {
             recordError(item.source, messageOf(error));
           }
@@ -227,7 +225,7 @@ export async function sortArchive(
           continue;
         }
 
-        yield classifiedEntry(item, result.scores);
+        yield classifiedEntry(item, result);
       }
     }
 

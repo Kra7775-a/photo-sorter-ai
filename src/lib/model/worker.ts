@@ -162,6 +162,7 @@ async function classify(image: Blob, labels: readonly string[]): Promise<Classif
   return {
     ms: Math.round(performance.now() - started),
     scores: rankScores(labels, probabilities, TOP_K),
+    embedding: imageEmbed,
   };
 }
 
@@ -194,7 +195,7 @@ async function classifyBatch(
   });
   const ms = Math.round((performance.now() - started) / images.length);
 
-  return scores.map((entry) => ({ ms, scores: entry }));
+  return scores.map((entry, index) => ({ ms, scores: entry, embedding: embeddings[index] }));
 }
 
 function toMessage(error: unknown): string {

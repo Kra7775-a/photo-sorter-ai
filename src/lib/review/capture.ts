@@ -25,6 +25,7 @@ export function createReviewCapture(store: ReviewStore, now: () => number): Revi
         runId,
         category: null,
         createdAt: now(),
+        embedding: draft.embedding,
       }));
       await store.putRun(runId, items, archive);
       drafts = [];

@@ -113,7 +113,7 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
     syncDeps = deps;
     return sync;
   });
-  const classify = mock<Engine["classify"]>(async () => ({ scores: [], ms: 1 }));
+  const classify = mock<Engine["classify"]>(async () => ({ scores: [], ms: 1, embedding: [1, 0] }));
   const classifyBatch = mock<Engine["classifyBatch"]>(async () => []);
   const engineDispose = mock(() => undefined);
   const createEngine = mock<AppControllerDeps["createEngine"]>(() => ({

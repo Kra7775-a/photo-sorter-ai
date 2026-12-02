@@ -183,6 +183,15 @@ direct link appears in the archive result card. The `/review` page shows them 50
 compact row has a thumbnail, source name, candidate with score, runner-up, a category selector
 and **Skip**; clicking the row expands a larger preview with the exact score and margin.
 
+Each uncertain image carries the normalized embedding the worker computed during sorting. When
+a run has embeddings, **Group similar photos** is on by default: unresolved items are greedily
+grouped by cosine similarity at a threshold of **0.82**. Each cluster shows a count
+("2 similar photos" / "1 photo"), a deterministic id (`Cluster c-0`) and an **Assign all to…**
+select that applies one category to every unresolved item in that cluster in one pass. Items
+without embeddings stay single-photo rows, and already resolved items are not clustered, so
+"Assign all to…" cannot overwrite an earlier decision. Pagination counts clusters while grouping
+is on and items while it is off.
+
 **Save & rebuild ZIP** persists the decisions, moves assigned images out of `review/` into their
 chosen folders, rewrites `report.csv` and downloads the corrected archive. **Export report.csv**
 downloads the current review decisions as CSV, and **Save only** persists without rebuilding.
@@ -238,6 +247,7 @@ src/
     controller.ts         auth/sync/labels/ZIP orchestration + tests
   lib/review/
     controller.ts         local review queue, save/rebuild/export + tests
+    cluster.ts            cosine-similarity grouping of unresolved items (0.82) + tests
     store.ts, capture.ts, rebuild.ts, types.ts
   lib/ui/                 UI kit on bits-ui + OKLCH tokens (see docs/ui-kit.md)
   lib/sorter/
@@ -248,7 +258,8 @@ src/
     AuthForm.svelte       sign in/sign up form on /sign-in
     AccountPanel.svelte   signed-in controls: sync opt-in, sign out, delete
     CategoriesField.svelte, SourcePicker.svelte, ProgressPanel.svelte,
-    ArchiveResultCard.svelte, PhotoList.svelte, HistoryPanel.svelte
+    ArchiveResultCard.svelte, PhotoList.svelte, HistoryPanel.svelte,
+    ReviewRow.svelte, ReviewCluster.svelte
   lib/sync/
     controller.ts         offline-first sync (IndexedDB → network) + tests
     client.ts, store.ts, merge.ts, types.ts

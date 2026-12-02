@@ -6,6 +6,7 @@ export type ReviewDraft = {
   runnerUp: string | null;
   score: number;
   margin: number | null;
+  embedding: number[];
   image: Blob;
 };
 

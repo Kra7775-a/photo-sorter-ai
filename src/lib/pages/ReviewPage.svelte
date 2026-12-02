@@ -2,16 +2,21 @@
   import { onDestroy, onMount } from "svelte";
 
   import AppHeader from "../components/AppHeader.svelte";
+  import ReviewCluster from "../components/ReviewCluster.svelte";
+  import ReviewRow from "../components/ReviewRow.svelte";
+  import { clusterItems } from "../review/cluster";
   import {
     createReviewController,
     reviewReportCsv,
     type ReviewSnapshot,
   } from "../review/controller";
+  import type { ReviewItem } from "../review/types";
   import Alert from "../ui/Alert.svelte";
   import Badge from "../ui/Badge.svelte";
   import Button from "../ui/Button.svelte";
   import Card from "../ui/Card.svelte";
   import Dialog from "../ui/Dialog.svelte";
+  import Switch from "../ui/Switch.svelte";
 
   const PAGE_SIZE = 50;
   const controller = createReviewController();
@@ -24,9 +29,20 @@
   let saved = $state(false);
   let actionError = $state<string | null>(null);
   let confirmClear = $state(false);
+  let groupingOverride = $state<boolean | null>(null);
 
-  const pageCount = $derived(Math.max(1, Math.ceil(view.total / PAGE_SIZE)));
-  const visible = $derived(view.items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
+  const hasEmbeddings = $derived(
+    view.items.some((item) => Array.isArray(item.embedding) && item.embedding.length > 0),
+  );
+  const grouping = $derived(groupingOverride ?? hasEmbeddings);
+  const clusters = $derived(clusterItems(view.items));
+  const resolved = $derived(view.items.filter((item) => item.category !== null));
+  const pagedCount = $derived(grouping ? clusters.length : view.items.length);
+  const pageCount = $derived(Math.max(1, Math.ceil(pagedCount / PAGE_SIZE)));
+  const offset = $derived((page - 1) * PAGE_SIZE);
+  const visibleClusters = $derived(grouping ? clusters.slice(offset, offset + PAGE_SIZE) : []);
+  const visibleRows = $derived(grouping ? resolved : view.items.slice(offset, offset + PAGE_SIZE));
+  const shown = $derived([...visibleClusters.flatMap((cluster) => cluster.items), ...visibleRows]);
   const reviewLabel = $derived(`${view.total} ${view.total === 1 ? "photo" : "photos"} to review`);
   const categories = $derived(
     [...new Set(view.items.flatMap((i) => [i.candidate, i.runnerUp, i.category]))]
@@ -38,12 +54,12 @@
     view = controller.snapshot();
   });
 
-  // Object URLs belong to the visible page only; every page change or view
+  // Object URLs belong to the visible rows only; every page change or view
   // refresh revokes the previous batch before the new one is installed.
   $effect(() => {
     const urls: Record<string, string> = {};
 
-    for (const item of visible) {
+    for (const item of shown) {
       urls[item.id] = URL.createObjectURL(item.image);
     }
     previews = urls;
@@ -92,6 +108,14 @@
     saved = false;
   }
 
+  function assignCluster(items: ReviewItem[], category: string): void {
+    for (const item of items) {
+      if (item.category === null) {
+        setCategory(item.id, category);
+      }
+    }
+  }
+
   async function act(kind: "rebuild" | "save" | "report" | "clear"): Promise<void> {
     actionError = null;
     try {
@@ -132,23 +156,6 @@
   const report = () => void act("report");
   const saveOnly = () => void act("save");
   const clearData = () => void act("clear");
-
-  const deskLink =
-    "inline-flex min-h-11 items-center rounded text-sm font-medium text-accent underline underline-offset-4 outline-none transition-colors hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-focus";
-  const rowToggle =
-    "group flex min-h-11 min-w-0 w-full items-center gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:w-auto sm:flex-1";
-  const categorySelect =
-    "h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
-  const thumbAttrs = {
-    alt: "",
-    loading: "lazy" as const,
-    class: "size-12 rounded-lg object-cover",
-  };
-  const previewAttrs = {
-    width: "256",
-    height: "256",
-    class: "max-h-64 max-w-full rounded-lg object-contain",
-  } as const;
 </script>
 
 <svelte:head>
@@ -179,7 +186,11 @@
           ? "No review queue yet. Sort a ZIP archive in the Sorter to collect uncertain photos here."
           : "The stored sorted archive for this review is missing, so a corrected ZIP cannot be built. Your decisions can still be saved or exported."}
       </p>
-      <a href="/app" class={deskLink}>Go to Sorter</a>
+      <a
+        href="/app"
+        class="inline-flex min-h-11 items-center rounded text-sm font-medium text-accent underline underline-offset-4 transition-colors outline-none hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-focus"
+        >Go to Sorter</a
+      >
     </Card>
   {:else}
     <Card padding="none">
@@ -187,72 +198,43 @@
         <Badge tone="accent" size="md">{reviewLabel}</Badge>
         <p class="text-xs text-ink-muted tabular-nums">Page {page} of {pageCount}</p>
       </div>
-      <ul class="border-t border-line">
-        {#each visible as item (item.id)}
-          <li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6">
-            <button
-              class={rowToggle}
-              aria-expanded={expandedId === item.id}
-              onclick={() => toggle(item.id)}
-            >
-              <span class="shrink-0 rounded-xl bg-canvas p-1 ring-1 ring-line"
-                ><img src={previews[item.id]} {...thumbAttrs} /></span
-              >
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-ink">{item.source}</span>
-                <span class="mt-1 block truncate text-xs text-ink-muted tabular-nums"
-                  >{item.candidate} · {(item.score * 100).toFixed(1)}% · runner-up {item.runnerUp ??
-                    "—"}</span
-                >
-              </span>
-              <span
-                class="grid size-7 shrink-0 place-items-center rounded-full border border-line text-sm text-ink-muted transition-colors group-hover:border-accent-line group-hover:text-accent"
-                aria-hidden="true">{expandedId === item.id ? "−" : "+"}</span
-              >
-            </button>
-            <label class="sr-only" for={`category-${item.id}`}>Category for {item.source}</label>
-            <select
-              id={`category-${item.id}`}
-              class={categorySelect}
-              value={item.category ?? ""}
-              onchange={(event) => setCategory(item.id, event.currentTarget.value || null)}
-            >
-              <option value="">Skip</option>
-              {#each categories as category (category)}
-                <option value={category}>{category}</option>
-              {/each}
-            </select>
-            {#if expandedId === item.id}
-              <div class="flex w-full flex-wrap gap-5 rounded-xl bg-canvas p-4 ring-1 ring-line">
-                <img src={previews[item.id]} alt={item.source} {...previewAttrs} />
-                <dl
-                  class="grid min-w-48 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm font-medium text-ink-muted tabular-nums"
-                >
-                  <dt>Candidate:</dt>
-                  <dd class="text-ink">{item.candidate}</dd>
-                  <dt>Exact score:</dt>
-                  <dd class="text-ink">{item.score.toFixed(4)}</dd>
-                  <dt>Runner-up:</dt>
-                  <dd class="text-ink">{item.runnerUp ?? "—"}</dd>
-                  <dt>Margin:</dt>
-                  <dd class="text-ink">{item.margin === null ? "—" : item.margin.toFixed(4)}</dd>
-                  <dt>Archived as:</dt>
-                  <dd class="break-all text-ink">{item.archivedName}</dd>
-                </dl>
-                <p class="w-full text-sm text-ink-muted">
-                  The model was {Math.round(item.score * 100)}% sure; {item.runnerUp ??
-                    "another label"} was close.
-                </p>
-                {#if item.category !== item.candidate}
-                  <button class={deskLink} onclick={() => setCategory(item.id, item.candidate)}
-                    >Reset to suggested category</button
-                  >
-                {/if}
-              </div>
-            {/if}
-          </li>
+      {#if hasEmbeddings}
+        <div class="border-t border-line px-4 py-3 sm:px-6">
+          <Switch
+            checked={grouping}
+            label="Group similar photos"
+            description="Near-identical uncertain photos share one decision. Already resolved photos are left alone."
+            onchange={(next) => (groupingOverride = next)}
+          />
+        </div>
+      {/if}
+      {#if grouping}
+        {#each visibleClusters as cluster (cluster.id)}
+          <ReviewCluster
+            {cluster}
+            {previews}
+            {expandedId}
+            {categories}
+            onToggle={toggle}
+            onCategory={setCategory}
+            onAssignAll={assignCluster}
+          />
         {/each}
-      </ul>
+      {/if}
+      {#if visibleRows.length > 0}
+        <ul class="border-t border-line">
+          {#each visibleRows as item (item.id)}
+            <ReviewRow
+              {item}
+              preview={previews[item.id]}
+              expanded={expandedId === item.id}
+              {categories}
+              onToggle={() => toggle(item.id)}
+              onCategory={(category) => setCategory(item.id, category)}
+            />
+          {/each}
+        </ul>
+      {/if}
       {#if pageCount > 1}
         <div class="flex items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">
           <Button size="lg" variant="soft" disabled={page <= 1} onclick={() => (page -= 1)}

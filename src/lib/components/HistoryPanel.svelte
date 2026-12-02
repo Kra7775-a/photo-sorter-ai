@@ -78,15 +78,15 @@
           <li>
             <Card padding="sm">
               <div class="flex flex-wrap items-start justify-between gap-2">
-                <button
-                  type="button"
+                <Button
+                  bare
                   onclick={() => void toggle(run.clientRunId)}
-                  aria-expanded={expanded.has(run.clientRunId)}
-                  class="flex min-w-0 flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  ariaExpanded={expanded.has(run.clientRunId)}
+                  class="flex min-w-0 flex-col gap-1 rounded-lg text-left"
                 >
                   <span class="truncate text-sm font-medium text-ink">{run.sourceName}</span>
                   <span class="text-xs text-ink-muted">{formatDate(run.createdAt)}</span>
-                </button>
+                </Button>
 
                 <div class="flex flex-wrap items-center gap-3">
                   <Badge tone={STATUS[status].tone}>{STATUS[status].text}</Badge>

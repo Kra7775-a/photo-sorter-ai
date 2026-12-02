@@ -6,6 +6,7 @@ export type Score = {
 export type ClassifyResult = {
   ms: number;
   scores: Score[];
+  embedding: number[];
 };
 
 export type LoadProgress = {

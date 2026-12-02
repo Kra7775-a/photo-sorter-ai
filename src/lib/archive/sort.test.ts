@@ -95,6 +95,25 @@ const scoresFor = (label: string, score: number): Score[] => [
   { label: "other", score: score - 0.4 },
 ];
 
+const withEmbedding = (scores: Score[], ms = 1) => ({ scores, ms, embedding: [1, 0] });
+
+const MIXED_SCORES: Score[] = [
+  { label: "animals", score: 0.2 },
+  { label: "people", score: 0.7 },
+];
+const UNSURE_SCORES: Score[] = [
+  { label: "buildings", score: 0.5 },
+  { label: "graphics", score: 0.3 },
+];
+const CLEAR_SCORES: Score[] = [
+  { label: "people", score: 0.9 },
+  { label: "buildings", score: 0.1 },
+];
+const NARROW_SCORES: Score[] = [
+  { label: "buildings", score: 0.9011 },
+  { label: "graphics", score: 0.88 },
+];
+
 async function rejectionMessage(promise: Promise<unknown>): Promise<string> {
   try {
     await promise;
@@ -139,13 +158,8 @@ describe("sortArchive", () => {
       async (image) =>
         (await image.text()) === "cat"
           ? // Intentionally not sorted by score: the sorter must pick the maximum.
-            {
-              scores: [
-                { label: "animals", score: 0.2 },
-                { label: "people", score: 0.7 },
-              ],
-            }
-          : { scores: scoresFor("nature", 0.8) },
+            withEmbedding(MIXED_SCORES)
+          : withEmbedding(scoresFor("nature", 0.8)),
       { onProgress: (next) => progress.push(next) },
     );
 
@@ -170,7 +184,7 @@ describe("sortArchive", () => {
   test("refuses archives whose entry names escape the output directory", async () => {
     const input = await makeArchive([{ name: "../../etc/passwd.jpg", data: "cat" }]);
     const message = rejectionMessage(
-      sortArchive(input, ["people"], async () => ({ scores: scoresFor("people", 0.9) })),
+      sortArchive(input, ["people"], async () => withEmbedding(scoresFor("people", 0.9))),
     );
 
     expect(await message).toBe("Unsafe filename");
@@ -186,7 +200,7 @@ describe("sortArchive", () => {
         throw new Error("decode failed");
       }
 
-      return { scores: scoresFor("nature", 0.9) };
+      return withEmbedding(scoresFor("nature", 0.9));
     });
 
     expect(result.counts).toEqual({ errors: 1, skipped: 0, sorted: 1, review: 0 });
@@ -207,9 +221,9 @@ describe("sortArchive", () => {
       { name: "a/good.jpg", data: "good" },
     ]);
     const input = await corruptData(pristine, "corrupt-me");
-    const result = await sortArchive(input, ["nature"], async () => ({
-      scores: scoresFor("nature", 0.9),
-    }));
+    const result = await sortArchive(input, ["nature"], async () =>
+      withEmbedding(scoresFor("nature", 0.9)),
+    );
 
     expect(result.counts).toEqual({ errors: 1, skipped: 0, sorted: 1, review: 0 });
 
@@ -247,7 +261,7 @@ describe("sortArchive", () => {
     const message = rejectionMessage(
       sortArchive(input, [], async () => {
         called = true;
-        return { scores: [] };
+        return withEmbedding([]);
       }),
     );
 
@@ -262,18 +276,8 @@ describe("sortArchive", () => {
     ]);
     const result = await sortArchive(input, ["buildings", "graphics", "people"], async (image) =>
       (await image.text()) === "uncertain"
-        ? {
-            scores: [
-              { label: "buildings", score: 0.5 },
-              { label: "graphics", score: 0.3 },
-            ],
-          }
-        : {
-            scores: [
-              { label: "people", score: 0.9 },
-              { label: "buildings", score: 0.1 },
-            ],
-          },
+        ? withEmbedding(UNSURE_SCORES)
+        : withEmbedding(CLEAR_SCORES),
     );
 
     expect(result.counts).toEqual({ errors: 0, skipped: 0, sorted: 1, review: 1 });
@@ -303,12 +307,9 @@ describe("sortArchive", () => {
 
   test("defers a confident-looking image with a narrow margin", async () => {
     const input = await makeArchive([{ name: "pie mask.png", data: "pie" }]);
-    const result = await sortArchive(input, ["buildings", "graphics"], async () => ({
-      scores: [
-        { label: "buildings", score: 0.9011 },
-        { label: "graphics", score: 0.88 },
-      ],
-    }));
+    const result = await sortArchive(input, ["buildings", "graphics"], async () =>
+      withEmbedding(NARROW_SCORES),
+    );
 
     expect(result.counts).toEqual({ errors: 0, skipped: 0, sorted: 0, review: 1 });
 
@@ -323,12 +324,9 @@ describe("sortArchive", () => {
       { name: "a/cat.jpg", data: "a" },
       { name: "b/cat.jpg", data: "b" },
     ]);
-    const result = await sortArchive(input, ["buildings", "graphics"], async () => ({
-      scores: [
-        { label: "buildings", score: 0.5 },
-        { label: "graphics", score: 0.3 },
-      ],
-    }));
+    const result = await sortArchive(input, ["buildings", "graphics"], async () =>
+      withEmbedding(UNSURE_SCORES),
+    );
 
     expect(result.counts.review).toBe(2);
 
@@ -339,7 +337,7 @@ describe("sortArchive", () => {
 
   test("keeps empty classification results in _unsorted with null evidence", async () => {
     const input = await makeArchive([{ name: "album/unknown.jpg", data: "unknown" }]);
-    const result = await sortArchive(input, ["people"], async () => ({ scores: [] }));
+    const result = await sortArchive(input, ["people"], async () => withEmbedding([]));
 
     expect(result.counts).toEqual({ errors: 0, skipped: 0, sorted: 1, review: 0 });
     expect(result.report[0]).toEqual({
@@ -359,7 +357,7 @@ describe("sortArchive", () => {
     expect(names).toEqual(["_unsorted/unknown.jpg", "report.csv"]);
   });
 
-  const neverClassify = async (): Promise<{ scores: Score[] }> => {
+  const neverClassify = async (): Promise<never> => {
     throw new Error("per-image classify must not run");
   };
 
@@ -376,7 +374,7 @@ describe("sortArchive", () => {
       expect(labels).toEqual(["people", "nature"]);
 
       return Promise.all(
-        images.map(async (image) => ({ scores: scoresFor(await image.text(), 0.9), ms: 2 })),
+        images.map(async (image) => withEmbedding(scoresFor(await image.text(), 0.9), 2)),
       );
     };
 
@@ -414,7 +412,7 @@ describe("sortArchive", () => {
 
       calls.push(texts);
 
-      return texts.map((text) => ({ scores: scoresFor(text, 0.9), ms: 1 }));
+      return texts.map((text) => withEmbedding(scoresFor(text, 0.9), 1));
     };
     const progress: ArchiveProgress[] = [];
 
@@ -464,7 +462,7 @@ describe("sortArchive", () => {
       { name: "a/first.jpg", data: "one" },
       { name: "a/second.jpg", data: "two" },
     ]);
-    const classifyBatch: ClassifyBatch = async () => [{ scores: scoresFor("people", 0.9), ms: 1 }];
+    const classifyBatch: ClassifyBatch = async () => [withEmbedding(scoresFor("people", 0.9), 1)];
 
     const result = await sortArchive(input, ["people"], neverClassify, {}, classifyBatch);
 
@@ -488,7 +486,7 @@ describe("sortArchive", () => {
 
       calls.push(texts);
 
-      return texts.map((text) => ({ scores: scoresFor(text, 0.9), ms: 1 }));
+      return texts.map((text) => withEmbedding(scoresFor(text, 0.9), 1));
     };
     const progress: ArchiveProgress[] = [];
 
@@ -515,12 +513,7 @@ describe("sortArchive", () => {
     const result = await sortArchive(
       input,
       ["buildings", "graphics"],
-      async () => ({
-        scores: [
-          { label: "buildings", score: 0.5 },
-          { label: "graphics", score: 0.3 },
-        ],
-      }),
+      async () => withEmbedding(UNSURE_SCORES),
       { onReview: (item) => reviewed.push(item) },
     );
 
@@ -533,6 +526,7 @@ describe("sortArchive", () => {
     expect(reviewed[0].runnerUp).toBe("graphics");
     expect(reviewed[0].score).toBe(0.5);
     expect(reviewed[0].margin).toBe(0.2);
+    expect(reviewed[0].embedding).toEqual([1, 0]);
     expect(await reviewed[0].image.text()).toBe("uncertain");
     expect(names).toContain(reviewed[0].archivedName);
     expect(result.report[0].archivedName).toBe(reviewed[0].archivedName);
@@ -544,8 +538,8 @@ describe("sortArchive", () => {
       { name: "b/cat.jpg", data: "b" },
     ]);
     const classifyBatch: ClassifyBatch = async () => [
-      { scores: scoresFor("buildings", 0.5), ms: 1 },
-      { scores: scoresFor("buildings", 0.5), ms: 1 },
+      withEmbedding(scoresFor("buildings", 0.5), 1),
+      withEmbedding(scoresFor("buildings", 0.5), 1),
     ];
     const archivedNames: string[] = [];
     const result = await sortArchive(

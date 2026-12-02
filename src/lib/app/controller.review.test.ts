@@ -22,6 +22,7 @@ const DRAFT: ReviewDraft = {
   runnerUp: "food",
   score: 0.42,
   margin: 0.1,
+  embedding: [1, 0],
   image: new Blob(["image"]),
 };
 
@@ -103,7 +104,7 @@ function harness(
   const createEngine = mock<AppControllerDeps["createEngine"]>((next) => {
     engineOptions = next;
     return {
-      classify: async () => ({ scores: [], ms: 1 }),
+      classify: async () => ({ scores: [], ms: 1, embedding: [1, 0] }),
       classifyBatch: async () => [],
       dispose: () => undefined,
     };

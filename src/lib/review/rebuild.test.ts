@@ -60,6 +60,7 @@ function reviewItem(
     runnerUp: "graphics",
     score: 0.55,
     margin: 0.02,
+    embedding: [1, 0],
     createdAt: 1,
     ...overrides,
   };

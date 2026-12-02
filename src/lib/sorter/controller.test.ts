@@ -2,12 +2,13 @@ import { describe, expect, mock, test } from "bun:test";
 
 import type { ReportRow } from "../archive/naming";
 import type { ArchiveProgress, SortArchiveResult } from "../archive/sort";
-import type { Score } from "../model/protocol";
+import type { ClassifyResult, Score } from "../model/protocol";
 import type { SyncRun } from "../sync/types";
 import { createSorterController, type SorterDeps, type SorterSnapshot } from "./controller";
 
 const LABELS = ["people", "food"];
 const SCORES: Score[] = [{ label: "people", score: 0.9 }];
+const EMBEDDING = [1, 0];
 
 const REPORT: ReportRow[] = [
   { source: "a.jpg", category: "people", score: 0.9, status: "sorted", error: "" },
@@ -48,7 +49,7 @@ function harness(options: Partial<SorterDeps> = {}) {
   let sink: ((progress: { loaded: number; total: number }) => void) | null = null;
 
   const classify = mock<SorterDeps["classify"]>(
-    options.classify ?? (async () => ({ scores: SCORES, ms: 12 })),
+    options.classify ?? (async () => ({ scores: SCORES, ms: 12, embedding: EMBEDDING })),
   );
   const sortArchive = mock<SorterDeps["sortArchive"]>(
     options.sortArchive ?? (async () => archiveResult()),
@@ -102,7 +103,7 @@ function harness(options: Partial<SorterDeps> = {}) {
 
 describe("createSorterController", () => {
   test("classifyFiles unshifts items and moves pending from increment to decrement", async () => {
-    const gate = deferred<{ scores: Score[]; ms: number }>();
+    const gate = deferred<ClassifyResult>();
     const classify = mock<SorterDeps["classify"]>(async () => gate.promise);
     const h = harness({ classify });
     const first = photo("first.jpg");
@@ -114,7 +115,7 @@ describe("createSorterController", () => {
     expect(h.last().busy).toBe(true);
     expect(h.last().items).toEqual([]);
 
-    gate.resolve({ scores: SCORES, ms: 12 });
+    gate.resolve({ scores: SCORES, ms: 12, embedding: EMBEDDING });
     await work;
 
     expect(classify).toHaveBeenCalledTimes(2);
@@ -135,7 +136,7 @@ describe("createSorterController", () => {
       if (file instanceof File && file.name === "bad.jpg") {
         throw new Error("model exploded");
       }
-      return { scores: SCORES, ms: 7 };
+      return { scores: SCORES, ms: 7, embedding: EMBEDDING };
     });
     const h = harness({ classify });
 
@@ -166,7 +167,7 @@ describe("createSorterController", () => {
   });
 
   test("model progress yields a clamped percent and drives loadingModel while pending", async () => {
-    const gate = deferred<{ scores: Score[]; ms: number }>();
+    const gate = deferred<ClassifyResult>();
     const h = harness({ classify: mock<SorterDeps["classify"]>(async () => gate.promise) });
 
     h.modelProgress(25, 100);
@@ -185,7 +186,7 @@ describe("createSorterController", () => {
     h.modelProgress(0, 0);
     expect(h.last().percent).toBe(0);
 
-    gate.resolve({ scores: SCORES, ms: 5 });
+    gate.resolve({ scores: SCORES, ms: 5, embedding: EMBEDDING });
     await work;
 
     expect(h.last().loadingModel).toBe(false);
@@ -312,7 +313,7 @@ describe("createSorterController", () => {
   });
 
   test("labels are snapshotted at the start of each batch", async () => {
-    const classifyGate = deferred<{ scores: Score[]; ms: number }>();
+    const classifyGate = deferred<ClassifyResult>();
     const sortGate = deferred<SortArchiveResult>();
     const classify = mock<SorterDeps["classify"]>(async () => classifyGate.promise);
     const sortArchive = mock<SorterDeps["sortArchive"]>(async () => sortGate.promise);
@@ -322,7 +323,7 @@ describe("createSorterController", () => {
     const classifying = h.controller.classifyFiles([photo("a.jpg")], labels);
     labels.push("screenshots");
 
-    classifyGate.resolve({ scores: SCORES, ms: 1 });
+    classifyGate.resolve({ scores: SCORES, ms: 1, embedding: EMBEDDING });
     await classifying;
 
     expect(classify.mock.calls[0][1]).toEqual(LABELS);
@@ -353,13 +354,13 @@ describe("createSorterController", () => {
   });
 
   test("work completing after dispose does not add items or emits", async () => {
-    const gate = deferred<{ scores: Score[]; ms: number }>();
+    const gate = deferred<ClassifyResult>();
     const h = harness({ classify: mock<SorterDeps["classify"]>(async () => gate.promise) });
     const work = h.controller.classifyFiles([photo("a.jpg")], LABELS);
     const emitted = h.snapshots.length;
 
     h.controller.dispose();
-    gate.resolve({ scores: SCORES, ms: 1 });
+    gate.resolve({ scores: SCORES, ms: 1, embedding: EMBEDDING });
     await work;
 
     expect(h.last().items).toEqual([]);
