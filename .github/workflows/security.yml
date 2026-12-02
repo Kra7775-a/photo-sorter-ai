@@ -76,4 +76,5 @@ jobs:
       - name: Scan for verified secrets
         uses: trufflesecurity/trufflehog@v3.100.0
         with:
-          extra_args: "--results=verified,unknown --fail"
+          # The action always passes --fail itself; extra_args must not repeat it.
+          extra_args: "--results=verified,unknown"
