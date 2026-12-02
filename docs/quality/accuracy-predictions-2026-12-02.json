@@ -1,0 +1,1082 @@
+[
+  {
+    "source": "image-1.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "art",
+    "score": 0.892784,
+    "margin": 0.814963,
+    "status": "sorted"
+  },
+  {
+    "source": "image-18.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.81631,
+    "margin": 0.722423,
+    "status": "sorted"
+  },
+  {
+    "source": "image-24.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.979925,
+    "margin": 0.967531,
+    "status": "sorted"
+  },
+  {
+    "source": "image-74.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.932008,
+    "margin": 0.878068,
+    "status": "sorted"
+  },
+  {
+    "source": "image-137.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "people",
+    "score": 0.681263,
+    "margin": 0.497872,
+    "status": "sorted"
+  },
+  {
+    "source": "image-138.jpg",
+    "category": "people",
+    "candidate": "people",
+    "runnerUp": "art",
+    "score": 0.67712,
+    "margin": 0.366863,
+    "status": "sorted"
+  },
+  {
+    "source": "image-147.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.960419,
+    "margin": 0.930704,
+    "status": "sorted"
+  },
+  {
+    "source": "image-154.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.892579,
+    "margin": 0.832397,
+    "status": "sorted"
+  },
+  {
+    "source": "image-162.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "transport",
+    "score": 0.650816,
+    "margin": 0.412615,
+    "status": "sorted"
+  },
+  {
+    "source": "image-183.jpg",
+    "category": "review",
+    "candidate": "nature",
+    "runnerUp": "architecture",
+    "score": 0.403518,
+    "margin": 0.081006,
+    "status": "review"
+  },
+  {
+    "source": "image-204.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.988923,
+    "margin": 0.982309,
+    "status": "sorted"
+  },
+  {
+    "source": "image-227.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.948946,
+    "margin": 0.900389,
+    "status": "sorted"
+  },
+  {
+    "source": "image-232.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.985298,
+    "margin": 0.974808,
+    "status": "sorted"
+  },
+  {
+    "source": "image-246.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.687088,
+    "margin": 0.375586,
+    "status": "sorted"
+  },
+  {
+    "source": "image-272.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.739134,
+    "margin": 0.481892,
+    "status": "sorted"
+  },
+  {
+    "source": "image-278.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.575979,
+    "margin": 0.228347,
+    "status": "sorted"
+  },
+  {
+    "source": "image-288.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.776096,
+    "margin": 0.580409,
+    "status": "sorted"
+  },
+  {
+    "source": "image-310.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.921067,
+    "margin": 0.869828,
+    "status": "sorted"
+  },
+  {
+    "source": "image-311.jpg",
+    "category": "review",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.530152,
+    "margin": 0.133907,
+    "status": "review"
+  },
+  {
+    "source": "image-319.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.933517,
+    "margin": 0.869558,
+    "status": "sorted"
+  },
+  {
+    "source": "image-329.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.699463,
+    "margin": 0.487052,
+    "status": "sorted"
+  },
+  {
+    "source": "image-344.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.995121,
+    "margin": 0.992423,
+    "status": "sorted"
+  },
+  {
+    "source": "image-357.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.906417,
+    "margin": 0.822821,
+    "status": "sorted"
+  },
+  {
+    "source": "image-376.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.954727,
+    "margin": 0.911465,
+    "status": "sorted"
+  },
+  {
+    "source": "image-401.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.998714,
+    "margin": 0.998062,
+    "status": "sorted"
+  },
+  {
+    "source": "image-411.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "art",
+    "score": 0.992628,
+    "margin": 0.987017,
+    "status": "sorted"
+  },
+  {
+    "source": "image-415.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.596676,
+    "margin": 0.198495,
+    "status": "sorted"
+  },
+  {
+    "source": "image-450.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.957544,
+    "margin": 0.928139,
+    "status": "sorted"
+  },
+  {
+    "source": "image-460.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.845466,
+    "margin": 0.769197,
+    "status": "sorted"
+  },
+  {
+    "source": "image-470.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.902835,
+    "margin": 0.852617,
+    "status": "sorted"
+  },
+  {
+    "source": "image-484.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.87991,
+    "margin": 0.768418,
+    "status": "sorted"
+  },
+  {
+    "source": "image-485.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "art",
+    "score": 0.82256,
+    "margin": 0.652611,
+    "status": "sorted"
+  },
+  {
+    "source": "image-508.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.737067,
+    "margin": 0.509424,
+    "status": "sorted"
+  },
+  {
+    "source": "image-538.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.886692,
+    "margin": 0.776479,
+    "status": "sorted"
+  },
+  {
+    "source": "image-550.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.849188,
+    "margin": 0.749594,
+    "status": "sorted"
+  },
+  {
+    "source": "image-561.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.892522,
+    "margin": 0.795686,
+    "status": "sorted"
+  },
+  {
+    "source": "image-567.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.957233,
+    "margin": 0.933805,
+    "status": "sorted"
+  },
+  {
+    "source": "image-570.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "nature",
+    "score": 0.600834,
+    "margin": 0.257028,
+    "status": "sorted"
+  },
+  {
+    "source": "image-571.jpg",
+    "category": "review",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.534822,
+    "margin": 0.107486,
+    "status": "review"
+  },
+  {
+    "source": "image-594.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "art",
+    "score": 0.949914,
+    "margin": 0.923306,
+    "status": "sorted"
+  },
+  {
+    "source": "image-618.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.822145,
+    "margin": 0.752897,
+    "status": "sorted"
+  },
+  {
+    "source": "image-631.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.991128,
+    "margin": 0.984361,
+    "status": "sorted"
+  },
+  {
+    "source": "image-636.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.953779,
+    "margin": 0.908135,
+    "status": "sorted"
+  },
+  {
+    "source": "image-637.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.883377,
+    "margin": 0.794334,
+    "status": "sorted"
+  },
+  {
+    "source": "image-661.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.892368,
+    "margin": 0.787014,
+    "status": "sorted"
+  },
+  {
+    "source": "image-673.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.978897,
+    "margin": 0.960394,
+    "status": "sorted"
+  },
+  {
+    "source": "image-675.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.86669,
+    "margin": 0.775432,
+    "status": "sorted"
+  },
+  {
+    "source": "image-683.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "architecture",
+    "score": 0.995024,
+    "margin": 0.991632,
+    "status": "sorted"
+  },
+  {
+    "source": "image-684.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.658003,
+    "margin": 0.327501,
+    "status": "sorted"
+  },
+  {
+    "source": "image-715.jpg",
+    "category": "review",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.495474,
+    "margin": 0.148322,
+    "status": "review"
+  },
+  {
+    "source": "image-727.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.996283,
+    "margin": 0.993274,
+    "status": "sorted"
+  },
+  {
+    "source": "image-761.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.763466,
+    "margin": 0.548553,
+    "status": "sorted"
+  },
+  {
+    "source": "image-772.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.891867,
+    "margin": 0.800725,
+    "status": "sorted"
+  },
+  {
+    "source": "image-773.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "art",
+    "score": 0.997133,
+    "margin": 0.99459,
+    "status": "sorted"
+  },
+  {
+    "source": "image-784.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "nature",
+    "score": 0.662097,
+    "margin": 0.398168,
+    "status": "sorted"
+  },
+  {
+    "source": "image-786.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.891304,
+    "margin": 0.821959,
+    "status": "sorted"
+  },
+  {
+    "source": "image-811.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.643365,
+    "margin": 0.457981,
+    "status": "sorted"
+  },
+  {
+    "source": "image-830.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.956308,
+    "margin": 0.936598,
+    "status": "sorted"
+  },
+  {
+    "source": "image-845.jpg",
+    "category": "review",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.514907,
+    "margin": 0.172195,
+    "status": "review"
+  },
+  {
+    "source": "image-873.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.787957,
+    "margin": 0.716784,
+    "status": "sorted"
+  },
+  {
+    "source": "image-877.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "nature",
+    "score": 0.850597,
+    "margin": 0.798993,
+    "status": "sorted"
+  },
+  {
+    "source": "image-880.jpg",
+    "category": "food",
+    "candidate": "food",
+    "runnerUp": "art",
+    "score": 0.915686,
+    "margin": 0.86064,
+    "status": "sorted"
+  },
+  {
+    "source": "image-906.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.91777,
+    "margin": 0.85276,
+    "status": "sorted"
+  },
+  {
+    "source": "image-922.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.935738,
+    "margin": 0.903789,
+    "status": "sorted"
+  },
+  {
+    "source": "image-929.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.960299,
+    "margin": 0.933935,
+    "status": "sorted"
+  },
+  {
+    "source": "image-944.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.963627,
+    "margin": 0.938452,
+    "status": "sorted"
+  },
+  {
+    "source": "image-955.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "architecture",
+    "score": 0.831123,
+    "margin": 0.766299,
+    "status": "sorted"
+  },
+  {
+    "source": "image-957.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.831161,
+    "margin": 0.670786,
+    "status": "sorted"
+  },
+  {
+    "source": "image-962.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.607794,
+    "margin": 0.356647,
+    "status": "sorted"
+  },
+  {
+    "source": "image-969.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.93949,
+    "margin": 0.888758,
+    "status": "sorted"
+  },
+  {
+    "source": "image-971.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.99621,
+    "margin": 0.994405,
+    "status": "sorted"
+  },
+  {
+    "source": "image-972.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.640458,
+    "margin": 0.292821,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1021.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.909206,
+    "margin": 0.846702,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1037.jpg",
+    "category": "food",
+    "candidate": "food",
+    "runnerUp": "art",
+    "score": 0.999621,
+    "margin": 0.999388,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1089.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.959622,
+    "margin": 0.924614,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1098.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "art",
+    "score": 0.643842,
+    "margin": 0.35287,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1104.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.959491,
+    "margin": 0.928575,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1117.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.85143,
+    "margin": 0.715855,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1119.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.953919,
+    "margin": 0.923922,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1120.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.761444,
+    "margin": 0.583673,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1136.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.695535,
+    "margin": 0.434316,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1143.jpg",
+    "category": "review",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.472355,
+    "margin": 0.012565,
+    "status": "review"
+  },
+  {
+    "source": "image-1151.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.99764,
+    "margin": 0.99549,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1166.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.981243,
+    "margin": 0.972056,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1167.jpg",
+    "category": "review",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.439293,
+    "margin": 0.022113,
+    "status": "review"
+  },
+  {
+    "source": "image-1236.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.946643,
+    "margin": 0.91035,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1250.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.713106,
+    "margin": 0.485616,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1288.jpg",
+    "category": "food",
+    "candidate": "food",
+    "runnerUp": "nature",
+    "score": 0.882435,
+    "margin": 0.82285,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1316.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.935335,
+    "margin": 0.888648,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1337.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.965834,
+    "margin": 0.945814,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1362.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.989434,
+    "margin": 0.980644,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1369.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.980837,
+    "margin": 0.967691,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1378.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.964565,
+    "margin": 0.939564,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1381.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.947289,
+    "margin": 0.918866,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1385.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.993797,
+    "margin": 0.989011,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1403.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.909886,
+    "margin": 0.849958,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1406.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.590213,
+    "margin": 0.252721,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1426.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.981,
+    "margin": 0.971355,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1467.jpg",
+    "category": "review",
+    "candidate": "people",
+    "runnerUp": "art",
+    "score": 0.474238,
+    "margin": 0.052256,
+    "status": "review"
+  },
+  {
+    "source": "image-1474.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.616394,
+    "margin": 0.240436,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1496.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "art",
+    "score": 0.98463,
+    "margin": 0.976284,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1499.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "nature",
+    "score": 0.67943,
+    "margin": 0.361764,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1586.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.992561,
+    "margin": 0.987624,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1609.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "art",
+    "score": 0.701288,
+    "margin": 0.548874,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1610.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "architecture",
+    "score": 0.843747,
+    "margin": 0.756772,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1622.jpg",
+    "category": "transport",
+    "candidate": "transport",
+    "runnerUp": "art",
+    "score": 0.973888,
+    "margin": 0.954895,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1638.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "transport",
+    "score": 0.726758,
+    "margin": 0.579634,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1647.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.584398,
+    "margin": 0.351121,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1649.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.947827,
+    "margin": 0.910196,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1735.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.746602,
+    "margin": 0.494715,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1750.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.745019,
+    "margin": 0.56897,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1753.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "animals",
+    "score": 0.846808,
+    "margin": 0.699562,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1775.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.993784,
+    "margin": 0.989599,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1796.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "art",
+    "score": 0.85455,
+    "margin": 0.718013,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1821.jpg",
+    "category": "architecture",
+    "candidate": "architecture",
+    "runnerUp": "people",
+    "score": 0.999493,
+    "margin": 0.999139,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1847.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "nature",
+    "score": 0.905359,
+    "margin": 0.815377,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1849.jpg",
+    "category": "art",
+    "candidate": "art",
+    "runnerUp": "food",
+    "score": 0.820079,
+    "margin": 0.730481,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1898.jpg",
+    "category": "animals",
+    "candidate": "animals",
+    "runnerUp": "art",
+    "score": 0.974838,
+    "margin": 0.964769,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1935.jpg",
+    "category": "nature",
+    "candidate": "nature",
+    "runnerUp": "architecture",
+    "score": 0.962671,
+    "margin": 0.950929,
+    "status": "sorted"
+  },
+  {
+    "source": "image-1944.jpg",
+    "category": "review",
+    "candidate": "art",
+    "runnerUp": "people",
+    "score": 0.334168,
+    "margin": 0.088179,
+    "status": "review"
+  }
+]

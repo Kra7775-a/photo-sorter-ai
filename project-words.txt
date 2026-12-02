@@ -63,3 +63,5 @@ unshifts
 uizze
 vite
 zip.js
+magick
+colour
