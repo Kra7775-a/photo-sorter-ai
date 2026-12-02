@@ -1,0 +1,214 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+
+  import { getAppContext } from "../app/context";
+  import { openCategoryStore } from "../categories/store";
+  import type { CategoryProfile, CategoryStore } from "../categories/types";
+  import Button from "../ui/Button.svelte";
+  import { textFieldVariants } from "../ui/TextField.svelte";
+  import CategoriesField from "./CategoriesField.svelte";
+
+  type Props = {
+    labelsText: string;
+  };
+
+  let { labelsText }: Props = $props();
+  const { app } = getAppContext();
+
+  type Row = {
+    key: string;
+    label: string;
+    savedLabel: string;
+    hint: string;
+    examples: number;
+  };
+
+  const inputClass = `${textFieldVariants({})} min-h-11`;
+  let rows = $state<Row[]>([]);
+  let store: CategoryStore | null = null;
+  let error = $state<string | null>(null);
+  let disposed = false;
+
+  const parseLabels = (text: string): string[] =>
+    Array.from(
+      new Set(
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      ),
+    );
+
+  const makeRow = (label: string, profile?: CategoryProfile): Row => ({
+    key: crypto.randomUUID(),
+    label,
+    savedLabel: label,
+    hint: profile?.hint ?? "",
+    examples: profile?.exampleIds.length ?? 0,
+  });
+
+  function setError(cause: unknown): void {
+    error = cause instanceof Error ? cause.message : String(cause);
+  }
+
+  onMount(() => {
+    void openCategoryStore()
+      .then(async (opened) => {
+        if (disposed) {
+          opened.close();
+          return;
+        }
+        store = opened;
+        const profiles = await opened.all();
+        if (disposed) {
+          return;
+        }
+        const byLabel = new Map(profiles.map((profile) => [profile.label, profile]));
+        rows = parseLabels(labelsText).map((label) => makeRow(label, byLabel.get(label)));
+      })
+      .catch(setError);
+
+    return () => {
+      disposed = true;
+      store?.close();
+    };
+  });
+
+  /** Keep sync settings a plain label list; the hint and examples stay local. */
+  function commitLabels(): void {
+    app.updateLabels(
+      rows
+        .map((row) => row.label.trim())
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+
+  async function saveHint(row: Row): Promise<void> {
+    if (store === null) {
+      return;
+    }
+    try {
+      const profiles = await store.all();
+      const existing = profiles.find((profile) => profile.label === row.savedLabel);
+      await store.put({
+        label: row.savedLabel,
+        hint: row.hint,
+        exampleIds: existing?.exampleIds ?? [],
+        updatedAt: Date.now(),
+      });
+    } catch (error_) {
+      setError(error_);
+    }
+  }
+
+  async function saveLabel(row: Row): Promise<void> {
+    const next = row.label.trim();
+    if (!next) {
+      row.label = row.savedLabel;
+      return;
+    }
+    if (next === row.savedLabel) {
+      return;
+    }
+    if (rows.some((other) => other !== row && other.savedLabel === next)) {
+      error = `The category "${next}" already exists.`;
+      row.label = row.savedLabel;
+      return;
+    }
+
+    const previous = row.savedLabel;
+    try {
+      // Migrates the profile key and rewrites from/to in correction history.
+      await store?.rename(previous, next);
+      row.savedLabel = next;
+      row.label = next;
+      commitLabels();
+    } catch (error_) {
+      setError(error_);
+      row.label = previous;
+    }
+  }
+
+  async function deleteCategory(row: Row): Promise<void> {
+    rows = rows.filter((candidate) => candidate !== row);
+    commitLabels();
+    try {
+      await store?.remove(row.savedLabel);
+    } catch (error_) {
+      setError(error_);
+    }
+  }
+
+  function addCategory(): void {
+    let label = "new-category";
+    let suffix = 2;
+    while (rows.some((row) => row.label === label)) {
+      label = `new-category-${suffix++}`;
+    }
+    rows.push(makeRow(label));
+    commitLabels();
+  }
+
+  /** The advanced textarea stays a plain string[] editor and keeps known rows. */
+  function applyText(next: string): void {
+    const previous = new Map(rows.map((row) => [row.savedLabel, row]));
+    rows = parseLabels(next).map((label) => previous.get(label) ?? makeRow(label));
+    app.updateLabels(next);
+  }
+</script>
+
+<div class="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-0.5">
+      <h2 class="text-sm font-medium text-ink">Categories</h2>
+      <p class="text-xs text-ink-muted">Hints and examples stay on this device.</p>
+    </div>
+    <Button size="sm" class="min-h-11" onclick={addCategory}>+ Add category</Button>
+  </div>
+
+  {#each rows as row (row.key)}
+    <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <input
+        aria-label={`Category label ${row.savedLabel}`}
+        class={`${inputClass} w-40`}
+        bind:value={row.label}
+        onchange={() => void saveLabel(row)}
+      />
+      <input
+        aria-label={`Hint for ${row.savedLabel}`}
+        class={`${inputClass} min-w-48 flex-1`}
+        placeholder="e.g. vintage cars, not modern traffic"
+        bind:value={row.hint}
+        onchange={() => void saveHint(row)}
+      />
+      <span class="shrink-0 text-xs text-ink-muted tabular-nums">
+        {row.examples}
+        {row.examples === 1 ? "example" : "examples"}
+      </span>
+      <Button
+        variant="ghost"
+        tone="danger"
+        size="sm"
+        class="min-h-11 min-w-11"
+        ariaLabel={`Delete ${row.savedLabel}`}
+        onclick={() => void deleteCategory(row)}>×</Button
+      >
+    </div>
+  {/each}
+
+  {#if error}
+    <p class="text-xs text-danger" role="alert">{error}</p>
+  {/if}
+
+  <details open class="border-t border-line pt-3">
+    <summary
+      class="cursor-pointer text-xs font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    >
+      Advanced: edit labels as text
+    </summary>
+    <div class="mt-2">
+      <CategoriesField value={labelsText} onChange={applyText} />
+    </div>
+  </details>
+</div>

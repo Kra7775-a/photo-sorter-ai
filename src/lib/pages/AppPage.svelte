@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+
   import { getAppContext } from "../app/context";
   import AppHeader from "../components/AppHeader.svelte";
   import ArchiveResultCard from "../components/ArchiveResultCard.svelte";
-  import CategoriesField from "../components/CategoriesField.svelte";
+  import CategoryManager from "../components/CategoryManager.svelte";
   import HistoryPanel from "../components/HistoryPanel.svelte";
   import PhotoList from "../components/PhotoList.svelte";
   import ProgressPanel from "../components/ProgressPanel.svelte";
@@ -12,6 +14,11 @@
 
   const { app, view: readView } = getAppContext();
   let view = $derived(readView());
+
+  // Returning from /review reloads the local corrections for the insights card.
+  onMount(() => {
+    void app.refreshInsights();
+  });
 </script>
 
 <svelte:head>
@@ -25,7 +32,26 @@
   {#if view.syncNotice}
     <Alert tone="danger" role="status">{view.syncNotice}</Alert>
   {/if}
-  <CategoriesField value={view.labelsText} onChange={(next) => app.updateLabels(next)} />
+  <CategoryManager labelsText={view.labelsText} />
+  <Card padding="sm">
+    <h2 class="text-sm font-medium text-ink">Category insights</h2>
+    {#if view.insights.length === 0}
+      <p class="mt-1 text-xs text-ink-muted">
+        No corrections yet. Move a photo to a different category in Review to see hints here.
+      </p>
+    {:else}
+      <ul class="mt-2 flex flex-col gap-2">
+        {#each view.insights as insight (`${insight.from}-${insight.to}`)}
+          <li class="flex items-start gap-2 text-xs text-ink-muted">
+            <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-ink">
+              {insight.count}
+            </span>
+            <span>{insight.suggestion}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </Card>
   <SourcePicker
     disabled={view.sorter.busy}
     pending={view.sorter.pending}

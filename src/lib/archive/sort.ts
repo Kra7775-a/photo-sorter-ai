@@ -4,6 +4,7 @@ import type { Counts } from "#shared/counts";
 
 import type { ClassifyResult } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
+import { parseBatchSize } from "./batch-size";
 import { decideCategory } from "./decision";
 import {
   archiveOutputName,
@@ -16,24 +17,19 @@ import {
   type ReportRow,
 } from "./naming";
 
-export type ClassifyImage = (image: Blob, labels: string[]) => Promise<ClassifyResult>;
+export { parseBatchSize } from "./batch-size";
 
-export type ClassifyBatch = (images: Blob[], labels: string[]) => Promise<ClassifyResult[]>;
+export type ClassifyImage = (
+  image: Blob,
+  labels: string[],
+  hints?: readonly string[],
+) => Promise<ClassifyResult>;
 
-const DEFAULT_BATCH_SIZE = 8;
-const MIN_BATCH_SIZE = 1;
-const MAX_BATCH_SIZE = 64;
-
-/** Accepts only integer strings in 1..64; anything else falls back to 8. */
-export function parseBatchSize(raw: string | undefined): number {
-  if (raw === undefined || !/^\d+$/.test(raw)) {
-    return DEFAULT_BATCH_SIZE;
-  }
-
-  const size = Number(raw);
-
-  return size >= MIN_BATCH_SIZE && size <= MAX_BATCH_SIZE ? size : DEFAULT_BATCH_SIZE;
-}
+export type ClassifyBatch = (
+  images: Blob[],
+  labels: string[],
+  hints?: readonly string[],
+) => Promise<ClassifyResult[]>;
 
 // Vite injects `import.meta.env`; other runtimes (e.g. Bun tests) may not.
 const buildEnv = import.meta.env as Record<string, string | undefined> | undefined;
@@ -49,6 +45,7 @@ export type ArchiveProgress = {
 export type SortArchiveOptions = {
   onProgress?: (progress: ArchiveProgress) => void;
   onReview?: (item: ReviewDraft) => void;
+  hints?: readonly string[];
 };
 
 export type SortArchiveResult = {
@@ -63,7 +60,6 @@ type OutputEntry = {
   input: Blob | string;
   lastModified?: Date;
 };
-
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -93,7 +89,6 @@ export function createZipLoader(load: () => Promise<ZipApi> = importZip): () => 
 }
 
 const loadZip = createZipLoader();
-
 /**
  * Reads the input archive one entry at a time, classifies images in batches
  * and streams the result into a new archive. Only the current batch is kept
@@ -178,7 +173,6 @@ export async function sortArchive(
           embedding: result.embedding,
         });
       }
-
       return { name, input: item.image, lastModified: item.lastModified };
     }
 
@@ -193,7 +187,7 @@ export async function sortArchive(
       if (classifyBatch === undefined) {
         for (const item of current) {
           try {
-            const result = await classify(item.image, activeLabels);
+            const result = await classify(item.image, activeLabels, options.hints);
 
             yield classifiedEntry(item, result);
           } catch (error) {
@@ -209,6 +203,7 @@ export async function sortArchive(
         results = await classifyBatch(
           current.map((item) => item.image),
           activeLabels,
+          options.hints,
         );
       } catch (error) {
         for (const item of current) {
@@ -216,7 +211,6 @@ export async function sortArchive(
         }
         return;
       }
-
       for (const [index, item] of current.entries()) {
         const result = results.at(index);
 
@@ -251,7 +245,6 @@ export async function sortArchive(
           recordError(source, messageOf(error));
           continue;
         }
-
         pending.push({ source, image, lastModified: entry.lastModDate });
 
         if (pending.length === BATCH_SIZE) {

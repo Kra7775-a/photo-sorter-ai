@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import type { CategoryStore, Correction } from "../categories/types";
 import type { ReviewStore } from "../review/store";
 import type { ReviewDraft } from "../review/types";
 import type { SyncClient } from "../sync/client";
@@ -15,6 +16,22 @@ import {
 const CLOCK = 1_700_000_000_000;
 const ARCHIVE_BLOB = new Blob(["zip"]);
 const ARCHIVE = new File(["zip"], "holiday.zip", { type: "application/zip" });
+const CORRECTION: Correction = {
+  id: "c1",
+  runId: "run-1",
+  source: "a.jpg",
+  archivedName: "review/a.jpg",
+  from: "people",
+  to: "food",
+  at: CLOCK,
+};
+const INSIGHT = {
+  from: "people",
+  to: "food",
+  count: 1,
+  suggestion:
+    "food: photos suggested as people were moved here — add a hint describing what belongs here",
+};
 const DRAFT: ReviewDraft = {
   source: "a.jpg",
   archivedName: "review/a.jpg",
@@ -122,6 +139,7 @@ function harness(
       };
     },
   );
+  const corrections = mock<CategoryStore["corrections"]>(async () => []);
   const snapshots: AppSnapshot[] = [];
   const app = createAppController({
     authClient,
@@ -139,6 +157,10 @@ function harness(
     cookie: () => options.cookie ?? "",
     openStore: async () => store,
     openReviewStore,
+    openCategoryStore: async () =>
+      ({ all: async () => [], corrections, close: () => undefined }) as unknown as Awaited<
+        ReturnType<AppControllerDeps["openCategoryStore"]>
+      >,
     createSyncController,
     onSnapshot: (snapshot) => {
       snapshots.push(snapshot);
@@ -154,6 +176,7 @@ function harness(
     sortArchive,
     getSession,
     queueAll,
+    corrections,
     syncLoad: load,
     emitEngineProgress: (next: { loaded: number; total: number }) =>
       engineOptions?.onProgress?.(next),
@@ -268,5 +291,41 @@ describe("app controller review capture", () => {
     h.app.dispose();
 
     expect(h.closeReview).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("app controller correction insights", () => {
+  test("start loads correction insights into the snapshot", async () => {
+    const h = harness();
+    h.corrections.mockImplementation(async () => [CORRECTION]);
+
+    await h.app.start();
+
+    expect(h.last().insights).toEqual([INSIGHT]);
+  });
+
+  test("refreshInsights reloads after a review correction", async () => {
+    const h = harness();
+
+    await h.app.start();
+    expect(h.last().insights).toEqual([]);
+    h.corrections.mockImplementation(async () => [CORRECTION]);
+
+    await h.app.refreshInsights();
+
+    expect(h.last().insights).toEqual([INSIGHT]);
+  });
+
+  test("a failed insights read keeps the previous summary", async () => {
+    const h = harness();
+    h.corrections.mockImplementation(async () => [CORRECTION]);
+    await h.app.start();
+    h.corrections.mockImplementation(async () => {
+      throw new Error("database unavailable");
+    });
+
+    await h.app.refreshInsights();
+
+    expect(h.last().insights).toEqual([INSIGHT]);
   });
 });

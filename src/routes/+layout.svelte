@@ -12,6 +12,7 @@
     type AppSnapshot,
   } from "../lib/app/controller";
   import { sortArchive } from "../lib/archive/sort";
+  import { openCategoryStore } from "../lib/categories/store";
   import { createEngine } from "../lib/model/engine";
   import { createSyncClient } from "../lib/sync/client";
   import { createSyncController } from "../lib/sync/controller";
@@ -35,6 +36,7 @@
     cookie: () => document.cookie,
     openStore,
     openReviewStore,
+    openCategoryStore,
     createSyncController,
     onSnapshot: (snapshot) => {
       view = snapshot;

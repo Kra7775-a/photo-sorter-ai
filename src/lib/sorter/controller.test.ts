@@ -223,12 +223,12 @@ describe("createSorterController", () => {
     const batch = [photo("batch-1.jpg"), photo("batch-2.jpg")];
 
     await h.sortArchive.mock.calls[0][4]?.(batch, LABELS);
-    expect(h.classifyBatch).toHaveBeenCalledWith(batch, LABELS);
+    expect(h.classifyBatch).toHaveBeenCalledWith(batch, LABELS, undefined);
 
     const nested = photo("nested.jpg");
 
     await h.sortArchive.mock.calls[0][2](nested, LABELS);
-    expect(h.classify).toHaveBeenCalledWith(nested, LABELS);
+    expect(h.classify).toHaveBeenCalledWith(nested, LABELS, undefined);
     expect(h.last().archiveResult).toEqual({
       name: "sorted.zip",
       url: "blob:1",

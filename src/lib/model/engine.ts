@@ -1,8 +1,12 @@
 import type { ClassifyResult, LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
 
 export type Engine = {
-  classify: (image: Blob, labels: string[]) => Promise<ClassifyResult>;
-  classifyBatch: (images: readonly Blob[], labels: string[]) => Promise<ClassifyResult[]>;
+  classify: (image: Blob, labels: string[], hints?: readonly string[]) => Promise<ClassifyResult>;
+  classifyBatch: (
+    images: readonly Blob[],
+    labels: string[],
+    hints?: readonly string[],
+  ) => Promise<ClassifyResult[]>;
   dispose: () => void;
 };
 
@@ -90,7 +94,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
   };
 
   return {
-    classify(image, labels) {
+    classify(image, labels, hints) {
       if (disposed) {
         return Promise.reject(new Error("AI engine is disposed"));
       }
@@ -101,12 +105,18 @@ export function createEngine(options: EngineOptions = {}): Engine {
       return new Promise<ClassifyResult>((resolve, reject) => {
         pending.set(id, { kind: "classify", reject, resolve });
 
-        const request: WorkerRequest = { type: "classify", id, image, labels };
+        const request: WorkerRequest = {
+          type: "classify",
+          id,
+          image,
+          labels,
+          ...(hints && hints.length > 0 ? { hints: [...hints] } : {}),
+        };
 
         worker.postMessage(request);
       });
     },
-    classifyBatch(images, labels) {
+    classifyBatch(images, labels, hints) {
       if (disposed) {
         return Promise.reject(new Error("AI engine is disposed"));
       }
@@ -126,6 +136,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
           id,
           images: [...images],
           labels,
+          ...(hints && hints.length > 0 ? { hints: [...hints] } : {}),
         };
 
         worker.postMessage(request);

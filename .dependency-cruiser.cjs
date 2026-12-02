@@ -113,7 +113,7 @@ module.exports = {
       to: {
         path: "^src/lib/",
         pathNot:
-          "^src/lib/(ui|components/(RunCounts|AuthForm|AccountPanel|ReviewRow)[.]svelte|sorter/controller|sync/controller|sync/types|review/(types|cluster))(/|$)|^src/lib/app/(context|copy)[.]ts$",
+          "^src/lib/(ui|components/(RunCounts|AuthForm|AccountPanel|ReviewRow|CategoriesField)[.]svelte|categories/store[.]ts|categories/store|sorter/controller|sync/controller|sync/types|review/(types|cluster))(/|$)|^src/lib/app/(context|copy)[.]ts$",
       },
     },
     {
@@ -135,7 +135,7 @@ module.exports = {
         path: "^src/lib/",
         // $app/* imports are virtual modules, so they never match ^src/lib/.
         pathNot:
-          "^src/lib/(pages|components|ui|app/(context|controller|copy)|archive/sort|model/engine|review/controller|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
+          "^src/lib/(pages|components|ui|app/(context|controller|copy)|archive/sort|categories/store|model/engine|review/controller|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
       },
     },
     {

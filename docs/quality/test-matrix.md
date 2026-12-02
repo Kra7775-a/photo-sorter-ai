@@ -10,7 +10,7 @@ Stryker runs with `coverageAnalysis: "off"`, so it cannot reliably say which tes
 a mutant. The JSON report does include `killedBy` test names, but this matrix attributes tests
 to modules by convention (`X.test.ts`) plus a small override map for shared helpers.
 
-**Total:** 77.92% mutation score · 1611 killed · 55 timed out · 472 survived · 2138 mutants
+**Total:** 78.52% mutation score · 1855 killed · 53 timed out · 522 survived · 2430 mutants
 
 | Module | Test file(s) | Lines | Functions | K / T / S | Mutants | Score |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -23,35 +23,39 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `server/settings.ts` | server/settings.test.ts | 98.48% | 100.00% | 67 / 0 / 18 | 85 | 78.82% |
 | `src/lib/app/auth.ts` | src/lib/app/controller.test.ts | 97.17% | 100.00% | 52 / 0 / 21 | 73 | 71.23% |
 | `src/lib/app/context.ts` | tests/e2e/* | – | – | 0 / 0 / 2 | 2 | 0.00% |
-| `src/lib/app/controller.ts` | src/lib/app/controller.test.ts | 99.06% | 92.59% | 105 / 0 / 41 | 146 | 71.92% |
+| `src/lib/app/controller.ts` | src/lib/app/controller.test.ts | 99.11% | 92.86% | 110 / 0 / 44 | 154 | 71.43% |
 | `src/lib/app/copy.ts` | tests/e2e/*; src/lib/components/AccountPanel.svelte | – | – | 0 / 0 / 1 | 1 | 0.00% |
-| `src/lib/app/types.ts` | src/lib/app/controller.test.ts | 100.00% | 100.00% | 25 / 0 / 0 | 25 | 100.00% |
+| `src/lib/app/types.ts` | src/lib/app/controller.test.ts | 100.00% | 100.00% | 26 / 0 / 0 | 26 | 100.00% |
+| `src/lib/archive/batch-size.ts` | indirect | 100.00% | 100.00% | 20 / 0 / 1 | 21 | 95.24% |
 | `src/lib/archive/decision.ts` | src/lib/archive/decision.test.ts | 100.00% | 100.00% | 27 / 0 / 3 | 30 | 90.00% |
-| `src/lib/archive/naming.ts` | src/lib/archive/naming.test.ts | 99.37% | 100.00% | 239 / 4 / 40 | 283 | 85.87% |
-| `src/lib/archive/sort.ts` | src/lib/archive/sort.test.ts | 100.00% | 100.00% | 142 / 2 / 13 | 157 | 91.72% |
-| `src/lib/model/engine.ts` | src/lib/model/engine.test.ts | 100.00% | 100.00% | 46 / 34 / 9 | 89 | 89.89% |
-| `src/lib/model/prompt.ts` | src/lib/model/prompt.test.ts | 100.00% | 100.00% | 27 / 1 / 2 | 30 | 93.33% |
+| `src/lib/archive/naming.ts` | src/lib/archive/naming.test.ts | 100.00% | 100.00% | 239 / 4 / 40 | 283 | 85.87% |
+| `src/lib/archive/sort.ts` | src/lib/archive/sort.test.ts | 100.00% | 100.00% | 124 / 0 / 12 | 136 | 91.18% |
+| `src/lib/categories/hints.ts` | src/lib/categories/hints.test.ts | 100.00% | 100.00% | 0 / 0 / 9 | 9 | 0.00% |
+| `src/lib/categories/insights.ts` | src/lib/categories/insights.test.ts | 100.00% | 100.00% | 30 / 0 / 0 | 30 | 100.00% |
+| `src/lib/categories/store.ts` | src/lib/categories/store.test.ts | 100.00% | 100.00% | 113 / 1 / 5 | 119 | 95.80% |
+| `src/lib/model/engine.ts` | src/lib/model/engine.test.ts | 100.00% | 100.00% | 58 / 34 / 13 | 105 | 87.62% |
+| `src/lib/model/prompt.ts` | src/lib/model/prompt.test.ts | 90.00% | 91.67% | 45 / 0 / 9 | 54 | 83.33% |
 | `src/lib/model/ranking.ts` | src/lib/model/ranking.test.ts | 100.00% | 100.00% | 9 / 0 / 0 | 9 | 100.00% |
 | `src/lib/review/capture.ts` | indirect | 100.00% | 100.00% | 8 / 0 / 3 | 11 | 72.73% |
 | `src/lib/review/cluster.ts` | src/lib/review/cluster.test.ts | 100.00% | 100.00% | 60 / 2 / 13 | 75 | 82.67% |
-| `src/lib/review/controller.ts` | indirect | – | – | 0 / 0 / 113 | 113 | 0.00% |
+| `src/lib/review/controller.ts` | src/lib/review/controller.test.ts | 98.22% | 96.30% | 49 / 0 / 113 | 162 | 30.25% |
 | `src/lib/review/rebuild.ts` | src/lib/review/rebuild.test.ts | 100.00% | 100.00% | 42 / 0 / 14 | 56 | 75.00% |
-| `src/lib/review/store.ts` | src/lib/review/store.test.ts | 100.00% | 100.00% | 71 / 1 / 16 | 88 | 81.82% |
+| `src/lib/review/store.ts` | src/lib/review/store.test.ts | 100.00% | 100.00% | 85 / 1 / 20 | 106 | 81.13% |
 | `src/lib/sorter/controller.ts` | src/lib/sorter/controller.test.ts | 100.00% | 100.00% | 120 / 2 / 11 | 133 | 91.73% |
 | `src/lib/sync/client.ts` | src/lib/sync/client.test.ts | 100.00% | 100.00% | 77 / 8 / 16 | 101 | 84.16% |
 | `src/lib/sync/controller.ts` | src/lib/sync/controller.test.ts | 95.24% | 100.00% | 143 / 0 / 48 | 191 | 74.87% |
 | `src/lib/sync/merge.ts` | src/lib/sync/merge.test.ts | 100.00% | 100.00% | 41 / 0 / 3 | 44 | 93.18% |
-| `src/lib/sync/store.ts` | src/lib/sync/store.test.ts | 100.00% | 100.00% | 52 / 1 / 11 | 64 | 82.81% |
+| `src/lib/sync/store.ts` | src/lib/sync/store.test.ts | 100.00% | 100.00% | 52 / 1 / 29 | 82 | 64.63% |
 | `src/lib/ui/component-test.ts` | src/lib/ui/*.svelte.test.ts | 100.00% | 100.00% | 1 / 0 / 5 | 6 | 16.67% |
 
 ## Follow-ups
 
-- `src/lib/review/controller.ts`: 113 survivors, score 0.00% — add assertions for the surviving branches in indirect.
+- `src/lib/review/controller.ts`: 113 survivors, score 30.25% — add assertions for the surviving branches in src/lib/review/controller.test.ts.
 - `server/runs.ts`: 48 survivors, score 71.76% — add assertions for the surviving branches in server/runs.test.ts.
 - `src/lib/sync/controller.ts`: 48 survivors, score 74.87% — add assertions for the surviving branches in src/lib/sync/controller.test.ts.
-- `src/lib/app/controller.ts`: 41 survivors, score 71.92% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
+- `src/lib/app/controller.ts`: 44 survivors, score 71.43% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
 - `src/lib/archive/naming.ts`: 40 survivors, score 85.87% — add assertions for the surviving branches in src/lib/archive/naming.test.ts.
-- `src/lib/app/auth.ts`: 21 survivors, score 71.23% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
+- `src/lib/sync/store.ts`: 29 survivors, score 64.63% — add assertions for the surviving branches in src/lib/sync/store.test.ts.
 
 ### Sample surviving mutants
 

@@ -1,4 +1,6 @@
 import type { sortArchive } from "../archive/sort";
+import type { CorrectionInsight } from "../categories/insights";
+import type { openCategoryStore } from "../categories/store";
 import type { createEngine } from "../model/engine";
 import type { openReviewStore } from "../review/store";
 import type { SorterSnapshot } from "../sorter/controller";
@@ -39,6 +41,7 @@ export type AppSnapshot = {
   runStatuses: Record<string, RunStatus>;
   historyBusy: boolean;
   reviewPending: number;
+  insights: CorrectionInsight[];
 };
 
 type AuthError = { error?: { message?: string } | null };
@@ -73,6 +76,7 @@ export type AppControllerDeps = {
   cookie: () => string;
   openStore: typeof openStore;
   openReviewStore: typeof openReviewStore;
+  openCategoryStore: typeof openCategoryStore;
   createSyncController: typeof createSyncController;
   onSnapshot: (snapshot: AppSnapshot) => void;
 };
@@ -92,6 +96,7 @@ export type AppController = {
   handleArchive(file: File): Promise<void>;
   deleteRun(run: SyncRun): Promise<void>;
   loadDetails(run: SyncRun): Promise<void>;
+  refreshInsights(): Promise<void>;
 };
 
 export function emptySorterSnapshot(): SorterSnapshot {
@@ -122,6 +127,7 @@ export function emptyAppSnapshot(): AppSnapshot {
     runStatuses: {},
     historyBusy: false,
     reviewPending: 0,
+    insights: [],
   };
 }
 

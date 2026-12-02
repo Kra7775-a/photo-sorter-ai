@@ -29,15 +29,24 @@ export type SorterSnapshot = {
 };
 
 export type SorterDeps = {
-  classify(file: Blob, labels: string[]): Promise<ClassifyResult>;
-  classifyBatch(images: Blob[], labels: string[]): Promise<ClassifyResult[]>;
+  classify(file: Blob, labels: string[], hints?: readonly string[]): Promise<ClassifyResult>;
+  classifyBatch(
+    images: Blob[],
+    labels: string[],
+    hints?: readonly string[],
+  ): Promise<ClassifyResult[]>;
   sortArchive(
     file: File,
     labels: string[],
     classify: ClassifyImage,
     onProgress: (p: ArchiveProgress) => void,
-    classifyBatch?: (images: Blob[], labels: string[]) => Promise<ClassifyResult[]>,
+    classifyBatch?: (
+      images: Blob[],
+      labels: string[],
+      hints?: readonly string[],
+    ) => Promise<ClassifyResult[]>,
     onReview?: (item: ReviewDraft) => void,
+    hints?: readonly string[],
   ): Promise<SortArchiveResult>;
   onReview?: (item: ReviewDraft) => void;
   createUrl(blob: Blob): string;
@@ -56,6 +65,7 @@ export type SorterController = {
     labels: string[],
     runId?: string,
     onReview?: (item: ReviewDraft) => void,
+    hints?: readonly string[],
   ): Promise<SyncRun | null>;
   dispose(): void;
 };
@@ -167,6 +177,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
     labels: string[],
     runId?: string,
     onReview = deps.onReview,
+    hints?: readonly string[],
   ): Promise<SyncRun | null> {
     if (archiveBusy) {
       return null;
@@ -196,13 +207,14 @@ export function createSorterController(deps: SorterDeps): SorterController {
       const result = await deps.sortArchive(
         file,
         activeLabels,
-        (image, labels) => deps.classify(image, labels),
+        (image, labels, nextHints) => deps.classify(image, labels, nextHints),
         (next) => {
           archiveProgress = next;
           emit();
         },
-        (images, labels) => deps.classifyBatch(images, labels),
+        (images, labels, nextHints) => deps.classifyBatch(images, labels, nextHints),
         onReview,
+        hints,
       );
 
       if (disposed) {

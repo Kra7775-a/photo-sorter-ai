@@ -8,7 +8,7 @@ import {
   softmax,
 } from "@huggingface/transformers";
 
-import { averageLabelEmbeddings, labelPrompts } from "./prompt";
+import { averageLabelEmbeddings, labelPrompts, promptCounts } from "./prompt";
 import type { ClassifyResult, LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
 import { rankScores } from "./ranking";
 
@@ -116,8 +116,11 @@ function load(): Promise<Loaded> {
 
 const textCache = new Map<string, number[][]>();
 
-async function embedLabels(labels: readonly string[]): Promise<number[][]> {
-  const key = labels.join("\n");
+async function embedLabels(
+  labels: readonly string[],
+  hints: readonly (string | undefined)[] = [],
+): Promise<number[][]> {
+  const key = `${labels.join("\n")}\n${hints.map((hint) => hint?.trim() ?? "").join("\n")}`;
   const cached = textCache.get(key);
 
   if (cached) {
@@ -125,10 +128,10 @@ async function embedLabels(labels: readonly string[]): Promise<number[][]> {
   }
 
   const { text, tokenizer } = await load();
-  const prompts = labelPrompts(labels);
+  const prompts = labelPrompts(labels, hints);
   const inputs = tokenizer(prompts, { padding: "max_length", truncation: true });
   const { text_embeds } = await text(inputs);
-  const embeddings = averageLabelEmbeddings(text_embeds.tolist());
+  const embeddings = averageLabelEmbeddings(text_embeds.tolist(), promptCounts(labels, hints));
 
   if (textCache.size >= MAX_CACHED_LABEL_SETS) {
     const oldestKey = textCache.keys().next().value;
@@ -143,12 +146,16 @@ async function embedLabels(labels: readonly string[]): Promise<number[][]> {
   return embeddings;
 }
 
-async function classify(image: Blob, labels: readonly string[]): Promise<ClassifyResult> {
+async function classify(
+  image: Blob,
+  labels: readonly string[],
+  hints: readonly (string | undefined)[] = [],
+): Promise<ClassifyResult> {
   if (labels.length === 0) {
     throw new Error("At least one category is required");
   }
 
-  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels)]);
+  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints)]);
   const started = performance.now();
 
   const inputs = await model.processor(await RawImage.fromBlob(image));
@@ -169,6 +176,7 @@ async function classify(image: Blob, labels: readonly string[]): Promise<Classif
 async function classifyBatch(
   images: readonly Blob[],
   labels: readonly string[],
+  hints: readonly (string | undefined)[] = [],
 ): Promise<ClassifyResult[]> {
   if (labels.length === 0) {
     throw new Error("At least one category is required");
@@ -178,7 +186,7 @@ async function classifyBatch(
     return [];
   }
 
-  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels)]);
+  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints)]);
   const started = performance.now();
 
   const decoded = await Promise.all(images.map((image) => RawImage.fromBlob(image)));
@@ -205,13 +213,13 @@ function toMessage(error: unknown): string {
 async function handle(request: WorkerRequest): Promise<void> {
   try {
     if (request.type === "classify-batch") {
-      const results = await classifyBatch(request.images, request.labels);
+      const results = await classifyBatch(request.images, request.labels, request.hints);
 
       workerScope.postMessage({ type: "batch-result", id: request.id, results });
       return;
     }
 
-    const result = await classify(request.image, request.labels);
+    const result = await classify(request.image, request.labels, request.hints);
 
     workerScope.postMessage({ type: "result", id: request.id, ...result });
   } catch (error) {

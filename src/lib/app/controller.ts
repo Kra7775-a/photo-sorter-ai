@@ -1,3 +1,5 @@
+import { loadHints } from "../categories/hints";
+import { loadInsights, type CorrectionInsight } from "../categories/insights";
 import type { LoadProgress } from "../model/protocol";
 import { createReviewCapture, type ReviewCapture } from "../review/capture";
 import { openReviewStore, type ReviewStore } from "../review/store";
@@ -34,6 +36,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   let runStatuses: Record<string, RunStatus> = {};
   let historyBusy = false;
   let reviewPending = 0;
+  let insights: CorrectionInsight[] = [];
   let sync: SyncController | null = null;
   let syncStore: SyncStore | null = null;
   let reviewStore: ReviewStore | null = null;
@@ -44,7 +47,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
   // check live so late continuations are ignored.
   const isStopped = (): boolean => lifecycle.stopped;
   let progressSink: ((progress: LoadProgress) => void) | null = null;
-
   function emit(): void {
     deps.onSnapshot({
       labelsText,
@@ -56,9 +58,9 @@ export function createAppController(deps: AppControllerDeps): AppController {
       runStatuses,
       historyBusy,
       reviewPending,
+      insights,
     });
   }
-
   function labels(): string[] {
     return Array.from(
       new Set(
@@ -69,14 +71,19 @@ export function createAppController(deps: AppControllerDeps): AppController {
       ),
     );
   }
-
   const engine = deps.createEngine({ onProgress: (next) => progressSink?.(next) });
   const sorter = createSorterController({
-    classify: (file, nextLabels) => engine.classify(file, nextLabels),
-    classifyBatch: (images, labels) => engine.classifyBatch(images, labels),
+    classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints),
+    classifyBatch: (images, labels, hints) => engine.classifyBatch(images, labels, hints),
     // The real sortArchive takes a 4th options object, not a bare callback.
-    sortArchive: async (file, labels, classify, onProgress, cb, onReview) => {
-      const result = await deps.sortArchive(file, labels, classify, { onProgress, onReview }, cb);
+    sortArchive: async (file, labels, classify, onProgress, cb, onReview, hints) => {
+      const result = await deps.sortArchive(
+        file,
+        labels,
+        classify,
+        { onProgress, onReview, hints },
+        cb,
+      );
       archiveBlob = result.blob;
       return result;
     },
@@ -100,15 +107,18 @@ export function createAppController(deps: AppControllerDeps): AppController {
     }
   }
 
-  const {
-    readSessionOnce,
-    resetSessionLookup,
-    checkSession,
-    signIn,
-    signUp,
-    signOut,
-    deleteAccount,
-  } = createAuthFlow({
+  // A failed local read must not interrupt the sorter or replace prior data.
+  const refreshInsights = async (): Promise<void> => {
+    try {
+      insights = await loadInsights(deps.openCategoryStore);
+    } catch {
+      return;
+    }
+    if (!isStopped()) {
+      emit();
+    }
+  };
+  const auth = createAuthFlow({
     authClient: deps.authClient,
     cookie: deps.cookie,
     storage: deps.storage,
@@ -119,7 +129,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     getSync: () => sync,
     syncPrefKey: SYNC_PREF_KEY,
   });
-
+  const { readSessionOnce, resetSessionLookup } = auth;
   async function start(): Promise<void> {
     const [store, review] = await Promise.all([deps.openStore(), deps.openReviewStore()]);
     syncStore = store;
@@ -128,7 +138,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     if (isStopped()) {
       return;
     }
-
+    await refreshInsights();
     sync = deps.createSyncController({
       store,
       client: deps.syncClient,
@@ -196,7 +206,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
     }
     lifecycle.stopped = true;
   }
-
   function dispose(): void {
     if (lifecycle.disposed) {
       return;
@@ -207,25 +216,18 @@ export function createAppController(deps: AppControllerDeps): AppController {
     engine.dispose();
     sorter.dispose();
   }
-
   async function setSync(next: boolean): Promise<void> {
     account.syncEnabled = next;
     deps.storage.setItem(SYNC_PREF_KEY, String(next));
     emit();
-
     if (!next) {
       await sync?.stop();
-      emit();
-      return;
-    }
-
-    if (account.email !== null) {
+    } else if (account.email !== null) {
       await sync?.queueAll();
       await sync?.sync();
     }
     emit();
   }
-
   function updateLabels(next: string): void {
     if (next === labelsText) {
       // CategoriesField repeats the value on `change`: that is the settings commit.
@@ -236,7 +238,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
     labelsText = next;
     emit();
   }
-
   async function deleteRun(run: SyncRun): Promise<void> {
     historyBusy = true;
     emit();
@@ -248,20 +249,18 @@ export function createAppController(deps: AppControllerDeps): AppController {
       emit();
     }
   }
-
   async function loadDetails(run: SyncRun): Promise<void> {
     await sync?.loadDetails(run);
   }
-
   async function handleFiles(files: readonly File[]): Promise<void> {
     await sorter.classifyFiles(files, labels());
   }
-
   async function handleArchive(file: File): Promise<void> {
     recordError = null;
     emit();
     const runId = deps.uuid();
-    const run = await sorter.sortArchiveFile(file, labels(), runId, capture?.onReview);
+    const hints = await loadHints(deps.openCategoryStore, labels());
+    const run = await sorter.sortArchiveFile(file, labels(), runId, capture?.onReview, hints);
     if (run === null) {
       capture?.discard();
       reviewPending = 0;
@@ -282,18 +281,19 @@ export function createAppController(deps: AppControllerDeps): AppController {
 
   return {
     start,
-    checkSession,
+    checkSession: auth.checkSession,
     stop,
     dispose,
-    signIn,
-    signUp,
-    signOut,
-    deleteAccount,
+    signIn: auth.signIn,
+    signUp: auth.signUp,
+    signOut: auth.signOut,
+    deleteAccount: auth.deleteAccount,
     setSync,
     updateLabels,
     handleFiles,
     handleArchive,
     deleteRun,
     loadDetails,
+    refreshInsights,
   };
 }

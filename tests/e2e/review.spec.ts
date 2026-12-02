@@ -32,7 +32,7 @@ function watchApiAndConsole(page: Page) {
 }
 
 test.describe("review workflow", () => {
-  test("a guest assigns a category and downloads a rebuilt ZIP with no /api calls", async ({
+  test("a guest's hint and correction survive the round trip with no /api calls", async ({
     page,
   }) => {
     test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
@@ -43,14 +43,20 @@ test.describe("review workflow", () => {
 
     await page.goto("/app");
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+
     await page.locator('input[accept=".zip,application/zip"]').setInputFiles(ZIP_FIXTURE);
     await expect(
       page.getByText("sorted: 0 · skipped: 0 · errors: 0 · review: 1").first(),
     ).toBeVisible({ timeout: 300_000 });
 
-    const reviewLink = page
-      .getByRole("navigation", { name: "App navigation" })
-      .getByRole("link", { name: "Review" });
+    // Set the hint after sorting so the fixture's uncertain result stays stable.
+    const hintText = "vintage cars, not modern traffic";
+    const hint = page.getByRole("textbox", { name: "Hint for food" });
+    await hint.fill(hintText);
+    await hint.press("Tab");
+
+    const nav = page.getByRole("navigation", { name: "App navigation" });
+    const reviewLink = nav.getByRole("link", { name: "Review" });
     await expect(reviewLink).toBeVisible();
     await reviewLink.click();
     await expect(page).toHaveURL(/\/review$/);
@@ -64,9 +70,20 @@ test.describe("review workflow", () => {
     await row.getByRole("button").first().click();
     await expect(row.getByText("Exact score:")).toBeVisible();
 
+    const candidateText = await row.locator("dd").first().textContent();
+    const candidate = candidateText?.trim() ?? "";
+    expect(candidate).not.toBe("");
     const category = row.getByRole("combobox", { name: "Category for photo.jpg" });
-    expect(await category.locator("option").count()).toBeGreaterThan(1);
-    await category.selectOption({ index: 1 });
+    const options = await category
+      .locator("option")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLOptionElement).value).filter(Boolean),
+      );
+    expect(options.length).toBeGreaterThan(1);
+    // Pick a real category different from the suggestion so a correction is recorded.
+    const chosen = options.find((option) => option !== candidate);
+    expect(chosen).toBeDefined();
+    await category.selectOption(chosen!);
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save & rebuild ZIP" }).click();
@@ -77,6 +94,21 @@ test.describe("review workflow", () => {
     await page.getByRole("button", { name: "Export report.csv" }).click();
     const report = await reportPromise;
     expect(report.suggestedFilename()).toBe("review-report.csv");
+
+    // Coming back to /app refreshes insights from the local correction store.
+    await nav.getByRole("link", { name: "Sorter" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    const insights = page
+      .locator("main")
+      .getByRole("heading", { name: "Category insights" })
+      .locator("..");
+    await expect(insights).toBeVisible();
+    await expect(
+      insights.getByText(`${chosen}: photos suggested as ${candidate} were moved here`, {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Hint for food" })).toHaveValue(hintText);
 
     expect(apiRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);

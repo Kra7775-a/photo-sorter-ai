@@ -11,6 +11,10 @@
     "**/test-results/**",
     "**/playwright-report/**",
     "**/.agents/**",
-    "**/generated/**"
+    "**/generated/**",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/tests/**",
+    "**/docs/**"
   ]
 }

@@ -3,7 +3,7 @@ import { openDB, type DBSchema } from "idb";
 import type { SyncRun, SyncSettings } from "./types";
 
 const DB_NAME = "photo-sorter-sync";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const SETTINGS_KEY = "current";
 
 type SyncDb = DBSchema & {
@@ -13,6 +13,9 @@ type SyncDb = DBSchema & {
   // Shared with the review slice; its types are owned by src/lib/review.
   reviewItems: { key: string; value: unknown; indexes: { byRun: string } };
   reviewArchives: { key: string; value: unknown };
+  // Owned by src/lib/categories; values are opaque to the sync slice.
+  categories: { key: string; value: unknown };
+  corrections: { key: string; value: unknown; indexes: { byRun: string } };
 };
 
 export type SyncStore = {
@@ -45,6 +48,13 @@ export async function openStore(): Promise<SyncStore> {
       }
       if (!database.objectStoreNames.contains("reviewArchives")) {
         database.createObjectStore("reviewArchives");
+      }
+      if (!database.objectStoreNames.contains("categories")) {
+        database.createObjectStore("categories", { keyPath: "label" });
+      }
+      if (!database.objectStoreNames.contains("corrections")) {
+        const corrections = database.createObjectStore("corrections", { keyPath: "id" });
+        corrections.createIndex("byRun", "runId");
       }
     },
   });

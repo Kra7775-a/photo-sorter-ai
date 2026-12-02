@@ -1,3 +1,5 @@
+import { openDB, type DBSchema } from "idb";
+
 import { buildReportCsv, type ReportRow } from "../archive/naming";
 import { reviewArchive } from "./rebuild";
 import { openReviewStore, type ReviewStore } from "./store";
@@ -22,6 +24,42 @@ export type ReviewController = {
   snapshot(): ReviewSnapshot;
 };
 
+type CorrectionRecord = {
+  id: string;
+  runId: string;
+  source: string;
+  archivedName: string;
+  from: string;
+  to: string;
+  at: number;
+};
+
+/** The small part of CategoryStore the review slice needs, injected in tests. */
+type CategoryWriter = {
+  record(entry: CorrectionRecord): Promise<void>;
+  addExample(label: string, itemId: string): Promise<void>;
+  deleteCorrections(runId: string): Promise<void>;
+  close(): void;
+};
+
+export type ReviewControllerDeps = {
+  openReviewStore?: () => Promise<ReviewStore>;
+  openCategoryStore?: () => Promise<CategoryWriter>;
+  now?: () => number;
+  uuid?: () => string;
+};
+
+type CategoryDb = DBSchema & {
+  categories: {
+    key: string;
+    value: { label: string; hint: string; exampleIds: string[]; updatedAt: number };
+  };
+  corrections: { key: string; value: CorrectionRecord; indexes: { byRun: string } };
+};
+
+const DB_NAME = "photo-sorter-sync";
+const DB_VERSION = 3;
+
 const emptySnapshot = (): ReviewSnapshot => ({
   items: [],
   total: 0,
@@ -35,14 +73,46 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Opens a local writer on the shared v3 database, created by the review store. */
+async function openLocalCategoryWriter(): Promise<CategoryWriter> {
+  const db = await openDB<CategoryDb>(DB_NAME, DB_VERSION);
+
+  return {
+    record: async (entry) => {
+      await db.put("corrections", entry);
+    },
+    addExample: async (label, itemId) => {
+      const profile = await db.get("categories", label);
+      const exampleIds = profile?.exampleIds ?? [];
+      if (exampleIds.includes(itemId)) {
+        return;
+      }
+      await db.put("categories", {
+        label,
+        hint: profile?.hint ?? "",
+        updatedAt: profile?.updatedAt ?? Date.now(),
+        exampleIds: [...exampleIds, itemId],
+      });
+    },
+    deleteCorrections: async (runId) => {
+      const tx = db.transaction("corrections", "readwrite");
+      const keys = await tx.store.index("byRun").getAllKeys(runId);
+      await Promise.all(keys.map((key) => tx.store.delete(key)));
+      await tx.done;
+    },
+    close: () => db.close(),
+  };
+}
+
 /**
  * Owns the local review queue for /review. It opens its own review store and
  * never creates a second AppController or calls the server.
  */
-export function createReviewController(): ReviewController {
+export function createReviewController(deps: ReviewControllerDeps = {}): ReviewController {
   let state = emptySnapshot();
   let runId: string | null = null;
   let storePromise: Promise<ReviewStore> | null = null;
+  let categoryPromise: Promise<CategoryWriter> | null = null;
   const listeners = new Set<() => void>();
 
   function publish(next: ReviewSnapshot): void {
@@ -53,8 +123,34 @@ export function createReviewController(): ReviewController {
   }
 
   function getStore(): Promise<ReviewStore> {
-    storePromise ??= openReviewStore();
+    storePromise ??= (deps.openReviewStore ?? openReviewStore)();
     return storePromise;
+  }
+
+  function getCategoryStore(): Promise<CategoryWriter> {
+    // The review store's upgrade creates the shared v3 schema before we write.
+    categoryPromise ??= getStore().then(() =>
+      deps.openCategoryStore ? deps.openCategoryStore() : openLocalCategoryWriter(),
+    );
+    return categoryPromise;
+  }
+
+  async function recordCorrection(item: ReviewItem, from: string, to: string): Promise<void> {
+    try {
+      const store = await getCategoryStore();
+      await store.record({
+        id: deps.uuid?.() ?? crypto.randomUUID(),
+        runId: item.runId,
+        source: item.source,
+        archivedName: item.archivedName,
+        from,
+        to,
+        at: deps.now?.() ?? Date.now(),
+      });
+      await store.addExample(to, item.id);
+    } catch (error) {
+      publish({ ...state, error: messageOf(error) });
+    }
   }
 
   async function persist(item: ReviewItem): Promise<void> {
@@ -94,6 +190,11 @@ export function createReviewController(): ReviewController {
 
     if (existing === undefined || existing.category === category) {
       return;
+    }
+
+    const from = existing.category ?? existing.candidate;
+    if (category !== null && from !== category) {
+      void recordCorrection(existing, from, category);
     }
 
     const updated = { ...existing, category };
@@ -151,6 +252,8 @@ export function createReviewController(): ReviewController {
       if (currentRun !== null) {
         const store = await getStore();
         await store.clearRun(currentRun);
+        const categories = await getCategoryStore();
+        await categories.deleteCorrections(currentRun);
       }
       runId = null;
       publish(emptySnapshot());

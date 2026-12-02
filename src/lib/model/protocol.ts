@@ -19,6 +19,7 @@ export type ClassifyRequest = {
   id: string;
   image: Blob;
   labels: string[];
+  hints?: string[];
 };
 
 export type ClassifyBatchRequest = {
@@ -26,6 +27,7 @@ export type ClassifyBatchRequest = {
   id: string;
   images: Blob[];
   labels: string[];
+  hints?: string[];
 };
 
 export type BatchResult = {

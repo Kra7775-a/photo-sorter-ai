@@ -141,7 +141,7 @@ are stored in this repository; the workflows use only `GITHUB_TOKEN`.
 
 1. The user enters categories (one per line, English only).
 2. The worker lazily loads two MobileCLIP towers: text and vision.
-3. Labels are turned into `a photo of <label>` prompts and cached by set.
+3. Labels are turned into `a photo of <label>` prompts (plus `a photo of <label>, <hint>` for categories with a local hint) and cached by set.
 4. The photo embedding is compared with the label embeddings, softmax produces probabilities,
    and the UI shows the top 3.
 5. The first run downloads ~145 MB (cached by the browser); after that inference takes
@@ -204,7 +204,30 @@ is missing.
 
 MobileCLIP's text encoder is English-only. Russian words produce almost random results
 (a photo of a cat ends up under "nature" instead of "animals"). The `a photo of ` template
-noticeably improves short labels like `cat`.
+noticeably improves short labels like `cat`. Hints must be English for the same reason.
+
+### Category manager, hints and insights
+
+The **Categories** card on `/app` has one row per label: an editable label, an English hint,
+the number of local examples and a delete button, plus **+ Add category**. Renaming a label
+migrates its profile key and rewrites `from`/`to` in earlier corrections; deleting removes the
+profile but keeps the correction history. The plain label list is still available under
+**Advanced: edit labels as text**. Every label change calls `app.updateLabels`, so sync settings
+keep a plain `string[]` and never carry hints or examples.
+
+Profiles live in the shared IndexedDB (version 3) as `{ label, hint, exampleIds, updatedAt }`.
+A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
+base prompts; an empty hint reproduces the old embeddings exactly. Moving an uncertain photo
+from its suggested category to another one in `/review` records a correction and adds its item
+id to the target profile's `exampleIds` — the manager shows only the count, never the image.
+Skip/`null`, staying on the same category and resetting to the suggestion are not corrections;
+a cluster assignment records one correction per item.
+
+**Category insights** on `/app` shows the three most frequent confusions in plain English, each
+with a suggested hint for the category the photos were moved to. The card is refreshed on every
+visit to `/app`, so returning from `/review` picks up new corrections. Profiles, hints, example
+ids, corrections and insights are local only: no hint, example or photo is uploaded, and opt-in
+sync still sends only the label list.
 
 ## Sort benchmark
 
@@ -249,6 +272,9 @@ src/
     controller.ts         local review queue, save/rebuild/export + tests
     cluster.ts            cosine-similarity grouping of unresolved items (0.82) + tests
     store.ts, capture.ts, rebuild.ts, types.ts
+  lib/categories/
+    store.ts, hints.ts    local profiles/corrections and label-aligned hints + tests
+    insights.ts, types.ts top confusions and local data shapes + tests
   lib/ui/                 UI kit on bits-ui + OKLCH tokens (see docs/ui-kit.md)
   lib/sorter/
     controller.ts         photo/ZIP orchestrator with injected dependencies + tests
@@ -257,9 +283,9 @@ src/
     AppHeader.svelte      app top navigation and account chip
     AuthForm.svelte       sign in/sign up form on /sign-in
     AccountPanel.svelte   signed-in controls: sync opt-in, sign out, delete
-    CategoriesField.svelte, SourcePicker.svelte, ProgressPanel.svelte,
-    ArchiveResultCard.svelte, PhotoList.svelte, HistoryPanel.svelte,
-    ReviewRow.svelte, ReviewCluster.svelte
+    CategoryManager.svelte, CategoriesField.svelte, SourcePicker.svelte,
+    ProgressPanel.svelte, ArchiveResultCard.svelte, PhotoList.svelte,
+    HistoryPanel.svelte, ReviewRow.svelte, ReviewCluster.svelte
   lib/sync/
     controller.ts         offline-first sync (IndexedDB → network) + tests
     client.ts, store.ts, merge.ts, types.ts

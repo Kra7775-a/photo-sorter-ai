@@ -12,6 +12,7 @@ import type {
 const NativeWorker = globalThis.Worker;
 const IMAGE = new Blob(["not a real image"], { type: "image/jpeg" });
 const LABELS = ["cat", "dog"];
+const HINTS = ["a furry pet", "a canine companion"];
 const EMBEDDING = [1, 0];
 
 class FakeWorker {
@@ -114,6 +115,62 @@ describe("createEngine", () => {
     worker.emit(response);
 
     expect(await result).toEqual({ scores, ms: 42, embedding: EMBEDDING });
+  });
+
+  test("classify forwards hints aligned with labels", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.classify(IMAGE, LABELS, HINTS);
+
+    expect(worker.posted[0]).toMatchObject({
+      type: "classify",
+      labels: LABELS,
+      hints: HINTS,
+    });
+
+    worker.emit({
+      type: "result",
+      id: worker.posted[0].id,
+      scores: [],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+    await pending;
+  });
+
+  test("classifyBatch forwards hints aligned with labels", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.classifyBatch([IMAGE], LABELS, HINTS);
+
+    expect(worker.posted[0]).toMatchObject({
+      type: "classify-batch",
+      labels: LABELS,
+      hints: HINTS,
+    });
+
+    worker.emit({ type: "batch-result", id: worker.posted[0].id, results: [] });
+    await pending;
+  });
+
+  test("no hints leave the worker request unchanged", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.classify(IMAGE, LABELS);
+    const batch = engine.classifyBatch([IMAGE], LABELS);
+
+    expect(worker.posted[0]).not.toHaveProperty("hints");
+    expect(worker.posted[1]).not.toHaveProperty("hints");
+
+    worker.emit({
+      type: "result",
+      id: worker.posted[0].id,
+      scores: [],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+    worker.emit({ type: "batch-result", id: worker.posted[1].id, results: [] });
+    await Promise.all([pending, batch]);
   });
 
   test("classifyBatch posts one batch request and resolves its results", async () => {

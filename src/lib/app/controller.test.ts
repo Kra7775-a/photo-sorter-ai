@@ -142,6 +142,12 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
     openStore,
     openReviewStore: async () =>
       ({ close: () => undefined }) as Awaited<ReturnType<AppControllerDeps["openReviewStore"]>>,
+    openCategoryStore: async () =>
+      ({
+        all: async () => [],
+        corrections: async () => [],
+        close: () => undefined,
+      }) as unknown as Awaited<ReturnType<AppControllerDeps["openCategoryStore"]>>,
     createSyncController,
     onSnapshot: (snapshot) => {
       snapshots.push(snapshot);
@@ -243,7 +249,6 @@ describe("createAppController", () => {
     expect(h.getSession).toHaveBeenCalledTimes(1);
     expect(h.last().account.email).toBe(EMAIL);
   });
-
   test("an HttpOnly session token without the hint makes no auth call", async () => {
     const h = harness({ cookie: "better-auth.session_token=abc" });
 
@@ -251,7 +256,6 @@ describe("createAppController", () => {
 
     expect(h.getSession).not.toHaveBeenCalled();
   });
-
   test("checkSession reuses the session read already done by start", async () => {
     const h = harness({ storedPref: true, cookie: "photo-sorter-session=1" });
 
@@ -261,7 +265,6 @@ describe("createAppController", () => {
     expect(h.getSession).toHaveBeenCalledTimes(1);
     expect(h.last().account.email).toBe(EMAIL);
   });
-
   test("signIn with the preference already on queues and syncs", async () => {
     const h = harness({ storedPref: true });
 
@@ -273,7 +276,6 @@ describe("createAppController", () => {
     expect(h.sync.queueAll).toHaveBeenCalledTimes(1);
     expect(h.sync.sync).toHaveBeenCalledTimes(1);
   });
-
   test("the repeated CategoriesField value commits deduplicated labels with a timestamp", async () => {
     const h = harness();
     const repeated = "people\n food \npeople\n\n";
@@ -290,7 +292,6 @@ describe("createAppController", () => {
       updatedAt: CLOCK,
     });
   });
-
   test("handleArchive records the sorter run and ignores a null run", async () => {
     const h = harness();
     const archive = new File(["zip"], "holiday.zip", { type: "application/zip" });
@@ -317,7 +318,6 @@ describe("createAppController", () => {
 
     expect(h.sync.recordRun).not.toHaveBeenCalled();
   });
-
   test("signOut clears the session and the preference and stops sync", async () => {
     const h = harness();
 
@@ -330,7 +330,6 @@ describe("createAppController", () => {
     expect(h.last().account.syncEnabled).toBe(false);
     expect(h.sync.stop).toHaveBeenCalledTimes(1);
   });
-
   test("stop is idempotent and does not stop sync", async () => {
     const h = harness();
 
@@ -340,7 +339,6 @@ describe("createAppController", () => {
 
     expect(h.sync.stop).not.toHaveBeenCalled();
   });
-
   test("dispose closes the store once and is idempotent", async () => {
     const h = harness();
 
@@ -389,6 +387,7 @@ describe("createAppController", () => {
       runStatuses: {},
       historyBusy: false,
       reviewPending: 0,
+      insights: [],
     });
   });
 
@@ -563,7 +562,7 @@ describe("createAppController", () => {
     h.app.updateLabels("cats\n dogs ");
     await h.app.handleFiles([photo]);
 
-    expect(h.classify).toHaveBeenCalledWith(photo, ["cats", "dogs"]);
+    expect(h.classify).toHaveBeenCalledWith(photo, ["cats", "dogs"], undefined);
   });
 
   test("deleteRun brackets the call with historyBusy and loadDetails delegates", async () => {
