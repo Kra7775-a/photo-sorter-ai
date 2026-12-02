@@ -5,15 +5,12 @@
   import { registerSW } from "virtual:pwa-register";
 
   import { setAppContext } from "../lib/app/context";
-  import {
-    createAppController,
-    emptyAppSnapshot,
-    openReviewStore,
-    type AppSnapshot,
-  } from "../lib/app/controller";
+  import { createAppController } from "../lib/app/controller";
+  import { emptyAppSnapshot, type AppSnapshot } from "../lib/app/types";
   import { sortArchive } from "../lib/archive/sort";
   import { openCategoryStore } from "../lib/categories/store";
   import { createEngine } from "../lib/model/engine";
+  import { openReviewStore } from "../lib/review/store";
   import { createSyncClient } from "../lib/sync/client";
   import { createSyncController } from "../lib/sync/controller";
   import { openStore } from "../lib/sync/store";

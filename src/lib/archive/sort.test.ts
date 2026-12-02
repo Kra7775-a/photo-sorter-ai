@@ -12,11 +12,11 @@ import {
 
 import type { Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
+import { parseBatchSize } from "./batch-size";
 import {
   BATCH_SIZE,
   sortArchive,
   createZipLoader,
-  parseBatchSize,
   type ArchiveProgress,
   type ClassifyBatch,
   type ZipApi,

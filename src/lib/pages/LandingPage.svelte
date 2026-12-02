@@ -188,26 +188,3 @@
     </div>
   </section>
 </main>
-
-<style>
-  .hero-enter {
-    animation: hero-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes hero-in {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero-enter {
-      animation: none;
-    }
-  }
-</style>

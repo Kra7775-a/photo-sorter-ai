@@ -5,13 +5,13 @@ import type { SyncClient } from "../sync/client";
 import type { SyncController, SyncControllerDeps } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun } from "../sync/types";
+import { createAppController } from "./controller";
 import {
-  createAppController,
   emptyAppSnapshot,
   type AppControllerDeps,
   type AppSnapshot,
   type AuthClientLike,
-} from "./controller";
+} from "./types";
 
 const CLOCK = 1_700_000_000_000;
 const EMAIL = "user@example.com";

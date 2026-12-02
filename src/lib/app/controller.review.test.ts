@@ -6,12 +6,8 @@ import type { ReviewDraft } from "../review/types";
 import type { SyncClient } from "../sync/client";
 import type { SyncController } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
-import {
-  createAppController,
-  type AppControllerDeps,
-  type AppSnapshot,
-  type AuthClientLike,
-} from "./controller";
+import { createAppController } from "./controller";
+import { type AppControllerDeps, type AppSnapshot, type AuthClientLike } from "./types";
 
 const CLOCK = 1_700_000_000_000;
 const ARCHIVE_BLOB = new Blob(["zip"]);

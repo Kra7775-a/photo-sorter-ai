@@ -2,7 +2,7 @@ import { loadHints } from "../categories/hints";
 import { loadInsights, type CorrectionInsight } from "../categories/insights";
 import type { LoadProgress } from "../model/protocol";
 import { createReviewCapture, type ReviewCapture } from "../review/capture";
-import { openReviewStore, type ReviewStore } from "../review/store";
+import type { ReviewStore } from "../review/store";
 import { createSorterController } from "../sorter/controller";
 import type { RunStatus, SyncController } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
@@ -17,9 +17,6 @@ import {
   type AppController,
   type AppControllerDeps,
 } from "./types";
-
-export * from "./types";
-export { openReviewStore };
 
 /**
  * Owns every piece of app state and every side effect. The component only

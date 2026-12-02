@@ -135,7 +135,7 @@ module.exports = {
         path: "^src/lib/",
         // $app/* imports are virtual modules, so they never match ^src/lib/.
         pathNot:
-          "^src/lib/(pages|components|ui|app/(context|controller|copy)|archive/sort|categories/store|model/engine|review/controller|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
+          "^src/lib/(pages|components|ui|app/(context|controller|copy|types)|archive/sort|categories/store|model/engine|review/(controller|store)|sync/(client|controller|store))[.]ts$|^src/lib/(pages|components|ui)/",
       },
     },
     {

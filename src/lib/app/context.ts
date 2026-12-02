@@ -1,6 +1,6 @@
 import { getContext, setContext } from "svelte";
 
-import type { AppController, AppSnapshot } from "./controller";
+import type { AppController, AppSnapshot } from "./types";
 
 const APP_CONTEXT_KEY = Symbol("app-context");
 

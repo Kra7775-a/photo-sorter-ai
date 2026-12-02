@@ -17,8 +17,6 @@ import {
   type ReportRow,
 } from "./naming";
 
-export { parseBatchSize } from "./batch-size";
-
 export type ClassifyImage = (
   image: Blob,
   labels: string[],
