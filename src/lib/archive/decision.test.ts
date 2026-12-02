@@ -98,7 +98,7 @@ describe("decideCategory", () => {
   });
 
   test("pins the decision thresholds", () => {
-    expect(MIN_CONFIDENCE).toBe(0.65);
+    expect(MIN_CONFIDENCE).toBe(0.55);
     expect(MIN_MARGIN).toBe(0.15);
   });
 });

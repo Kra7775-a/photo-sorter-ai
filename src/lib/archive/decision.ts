@@ -1,7 +1,7 @@
 import type { Score } from "../model/protocol";
 import { safeFolderName } from "./naming";
 
-export const MIN_CONFIDENCE = 0.65;
+export const MIN_CONFIDENCE = 0.55;
 export const MIN_MARGIN = 0.15;
 
 export type Decision = {

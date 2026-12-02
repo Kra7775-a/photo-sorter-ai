@@ -155,7 +155,7 @@ You can select a `.zip` instead of individual photos. The archive is read one fi
 
 - photos are placed into folders named after the category (`people/`, `nature/`, …);
 - uncertain photos go to `review/` instead of a likely-wrong category: when the top score is
-  below `0.65` or the gap to the runner-up is below `0.15`;
+  below `0.55` or the gap to the runner-up is below `0.15`;
 - only the file name is used; the original directories inside the archive are not preserved;
 - duplicate names get a ` (2)`, ` (3)` suffix;
 - `report.csv` at the root has a UTF-8 BOM and CRLF line endings; its header is
