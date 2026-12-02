@@ -229,6 +229,15 @@ visit to `/app`, so returning from `/review` picks up new corrections. Profiles,
 ids, corrections and insights are local only: no hint, example or photo is uploaded, and opt-in
 sync still sends only the label list.
 
+### Hints and label fit
+
+Hints change which category wins, but do not by themselves shrink the review queue. On 200
+images from a generic photo collection, descriptive hints with the default labels left review
+at 52/200 and only moved photos from `nature` to `animals`. Replacing `documents` and
+`screenshots` with `architecture` and `art` also left review at 52; the combination reduced it
+to 39/200 (19.5%). The default labels stay general-purpose: if an archive has no screenshots or
+documents, replace those labels with classes it actually contains before writing hints.
+
 ## Sort benchmark
 
 `bun run bench:sort [zipPath]` opens `/app` in Chromium, uploads the ZIP and measures
