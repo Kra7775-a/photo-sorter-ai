@@ -1,3 +1,5 @@
+Aceternity
+evenodd
 Geifman
 MobileCLIP
 ONNX
