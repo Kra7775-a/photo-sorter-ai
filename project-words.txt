@@ -21,6 +21,7 @@ elysia
 ensembling
 elysiajs
 fphoto
+Fraunces
 gitleaks
 huggingface
 hypot

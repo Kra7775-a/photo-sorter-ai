@@ -15,6 +15,9 @@
   import { createSyncController } from "../lib/sync/controller";
   import { openStore } from "../lib/sync/store";
 
+  import "@fontsource-variable/fraunces";
+  import "@fontsource-variable/ibm-plex-sans";
+
   import "../app.css";
 
   let { children } = $props();

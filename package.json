@@ -44,6 +44,8 @@
     "sast": "bun scripts/semgrep.ts"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource-variable/ibm-plex-sans": "5.3.0",
     "@huggingface/transformers": "4.3.2",
     "@zip.js/zip.js": "2.25.0",
     "better-auth": "1.7.27",
