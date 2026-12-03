@@ -81,7 +81,7 @@
         alt="The sorter with editable categories and a ZIP source picker"
         class="w-full rounded-md border border-line bg-panel"
         width="1024"
-        height="980"
+        height="996"
       />
     </div>
   </section>

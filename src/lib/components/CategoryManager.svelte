@@ -7,6 +7,7 @@
   import type { CategoryProfile, CategoryStore } from "../categories/types";
   import Button from "../ui/Button.svelte";
   import Dialog from "../ui/Dialog.svelte";
+  import Icon from "../ui/Icon.svelte";
   import { textFieldVariants } from "../ui/TextField.svelte";
   import CategoriesField from "./CategoriesField.svelte";
 
@@ -232,8 +233,10 @@
           size="sm"
           class="size-8 rounded text-ink-muted hover:bg-danger-soft hover:text-danger pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           ariaLabel={`Delete ${row.savedLabel}`}
-          onclick={() => void deleteCategory(row)}>×</Button
+          onclick={() => void deleteCategory(row)}
         >
+          <Icon name="trash" size={16} />
+        </Button>
       </div>
     </div>
   {/each}

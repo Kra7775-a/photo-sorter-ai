@@ -5,9 +5,10 @@
     FileZipIcon,
     ImagesIcon,
     SignOutIcon,
+    TrashIcon,
   } from "phosphor-svelte";
 
-  type IconName = "brand" | "photos" | "archive" | "download" | "signOut";
+  type IconName = "brand" | "photos" | "archive" | "download" | "signOut" | "trash";
 
   type Props = {
     name: IconName;
@@ -23,6 +24,7 @@
     archive: FileZipIcon,
     download: DownloadSimpleIcon,
     signOut: SignOutIcon,
+    trash: TrashIcon,
   };
 
   const Icon = $derived(icons[name]);
