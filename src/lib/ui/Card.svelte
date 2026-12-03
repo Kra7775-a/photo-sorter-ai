@@ -2,12 +2,12 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const cardVariants = tv({
-    base: "rounded-xl border border-line bg-panel",
+    base: "rounded-md border border-line bg-panel",
     variants: {
       padding: {
         none: "",
         sm: "p-3",
-        md: "p-5",
+        md: "p-4",
       },
     },
     defaultVariants: {

@@ -11,15 +11,15 @@
   });
 
   export const tabListVariants = tv({
-    base: "inline-flex items-center gap-1 self-start rounded-lg border border-line bg-panel p-1",
+    base: "inline-flex items-center gap-1 self-start rounded-md border border-line bg-panel p-1",
   });
 
   export const tabTriggerVariants = tv({
-    base: "inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors outline-none hover:bg-accent-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60 data-[state=active]:bg-accent-soft data-[state=active]:text-ink",
+    base: "inline-flex h-8 items-center justify-center rounded-sm px-3 text-sm font-medium text-ink-muted transition-colors outline-none hover:bg-accent-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:bg-accent-line disabled:cursor-not-allowed disabled:opacity-60 data-[state=active]:bg-accent-soft data-[state=active]:text-ink pointer-coarse:min-h-11",
   });
 
   export const tabContentVariants = tv({
-    base: "rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+    base: "rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
   });
 </script>
 

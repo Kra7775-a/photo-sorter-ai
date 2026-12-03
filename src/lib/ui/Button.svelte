@@ -2,7 +2,7 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const buttonVariants = tv({
-    base: "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
+    base: "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait aria-disabled:cursor-not-allowed aria-disabled:opacity-60 pointer-coarse:min-h-11",
     variants: {
       variant: {
         solid: "",
@@ -99,7 +99,7 @@
   }: Props = $props();
 
   const bareClasses =
-    "inline-flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+    "inline-flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas pointer-coarse:min-h-11";
   const classes = $derived(
     `${bare ? bareClasses : buttonVariants({ variant, size, tone })} ${className}`.trim(),
   );

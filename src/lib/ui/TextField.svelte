@@ -2,11 +2,11 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const textFieldVariants = tv({
-    base: "h-10 w-full rounded-lg border bg-panel px-3 text-sm text-ink transition-colors outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60",
+    base: "h-10 w-full rounded-md border bg-panel px-3 text-sm text-ink transition-colors outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11",
     variants: {
       invalid: {
         true: "border-danger",
-        false: "border-line",
+        false: "border-line hover:border-accent-line",
       },
     },
     defaultVariants: {
@@ -53,7 +53,7 @@
   );
 </script>
 
-<div class="flex flex-col gap-1.5">
+<div class="flex flex-col gap-1">
   {#if label}
     <label for={inputId} class="text-sm font-medium text-ink">{label}</label>
   {/if}

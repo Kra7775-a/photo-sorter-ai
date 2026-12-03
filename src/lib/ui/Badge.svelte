@@ -2,7 +2,7 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const badgeVariants = tv({
-    base: "inline-flex items-center rounded-full border font-medium",
+    base: "inline-flex items-center rounded-md border font-medium tabular-nums",
     variants: {
       tone: {
         neutral: "border-line bg-panel text-ink-muted",
@@ -10,8 +10,8 @@
         danger: "border-danger bg-danger-soft text-danger",
       },
       size: {
-        sm: "px-2 py-0.5 text-xs",
-        md: "px-2.5 py-1 text-sm",
+        sm: "h-6 px-2 text-xs",
+        md: "h-8 px-2.5 text-sm",
       },
     },
     defaultVariants: {

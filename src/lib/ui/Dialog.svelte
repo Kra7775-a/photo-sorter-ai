@@ -2,7 +2,7 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const dialogContentVariants = tv({
-    base: "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-panel p-6 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+    base: "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-line bg-panel p-6 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
     variants: {
       size: {
         sm: "max-w-sm",
@@ -46,7 +46,7 @@
 <DialogUI.Root bind:open>
   {#if trigger}
     <DialogUI.Trigger
-      class="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors outline-none hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+      class="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors outline-none hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:opacity-90 pointer-coarse:min-h-11"
     >
       {@render trigger()}
     </DialogUI.Trigger>
@@ -55,7 +55,7 @@
   <DialogUI.Portal>
     <DialogUI.Overlay class="fixed inset-0 z-50 bg-canvas/80" />
     <DialogUI.Content class={dialogContentVariants({ size })}>
-      <DialogUI.Title class="text-lg font-semibold text-ink">
+      <DialogUI.Title class="font-display text-lg font-semibold text-ink">
         {@render title()}
       </DialogUI.Title>
 
@@ -72,7 +72,7 @@
       {/if}
 
       <DialogUI.Close
-        class="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors outline-none hover:bg-accent-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        class="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors outline-none hover:bg-accent-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:bg-accent-line pointer-coarse:size-11"
         aria-label="Close"
       >
         <span aria-hidden="true">×</span>

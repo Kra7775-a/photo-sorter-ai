@@ -2,7 +2,7 @@
   import { tv, type VariantProps } from "tailwind-variants";
 
   export const alertVariants = tv({
-    base: "flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm",
+    base: "flex flex-col gap-1 rounded-md border px-4 py-3 text-sm",
     variants: {
       tone: {
         danger: "border-danger bg-danger-soft text-danger",
