@@ -164,10 +164,12 @@
 
 <AppHeader />
 
-<main class="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+<main class="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-6 py-10 sm:py-12">
   <header class="border-b border-line pb-6">
-    <h1 class="text-3xl font-semibold tracking-tight text-ink">Review uncertain photos</h1>
-    <p class="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
+    <h1 class="font-display text-4xl leading-tight font-medium text-ink sm:text-5xl">
+      Review uncertain photos
+    </h1>
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
       These photos had two labels too close to call. Pick the right category, then download the
       corrected archive. Everything stays in this browser.
     </p>
@@ -222,7 +224,9 @@
         {/each}
       {/if}
       {#if visibleRows.length > 0}
-        <ul class="border-t border-line">
+        <ul
+          class="grid grid-cols-2 gap-3 border-t border-line px-4 py-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-4"
+        >
           {#each visibleRows as item (item.id)}
             <ReviewRow
               {item}
@@ -237,10 +241,10 @@
       {/if}
       {#if pageCount > 1}
         <div class="flex items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">
-          <Button size="lg" variant="soft" disabled={page <= 1} onclick={() => (page -= 1)}
+          <Button size="md" variant="soft" disabled={page <= 1} onclick={() => (page -= 1)}
             >Previous</Button
           >
-          <Button size="lg" variant="soft" disabled={page >= pageCount} onclick={() => (page += 1)}
+          <Button size="md" variant="soft" disabled={page >= pageCount} onclick={() => (page += 1)}
             >Next</Button
           >
         </div>
@@ -253,26 +257,26 @@
           <Alert tone="danger" role="alert">{actionError}</Alert>
         </div>{/if}
       <div>
-        <Button size="lg" disabled={view.busy || !view.archiveReady} onclick={rebuild}
+        <Button size="md" disabled={view.busy || !view.archiveReady} onclick={rebuild}
           >Save &amp; rebuild ZIP</Button
         >
         <p class="mt-1 pl-1 text-xs text-ink-muted">Downloads photos-reviewed.zip</p>
       </div>
-      <Button variant="ghost" size="lg" disabled={view.busy} onclick={report}
+      <Button variant="ghost" size="md" disabled={view.busy} onclick={report}
         >Export report.csv</Button
       >
-      <Button variant="ghost" size="lg" disabled={view.busy} onclick={saveOnly}>Save only</Button>
+      <Button variant="ghost" size="md" disabled={view.busy} onclick={saveOnly}>Save only</Button>
       {#if saved}
-        <Button variant="ghost" size="lg" tone="danger" disabled={view.busy} onclick={openClear}
+        <Button variant="ghost" size="md" tone="danger" disabled={view.busy} onclick={openClear}
           >Clear review data</Button
         >
         <Dialog bind:open={confirmClear} size="sm">
           {#snippet title()}Clear review data?{/snippet}
           {#snippet description()}Deletes your decisions and archive. Cannot be undone.{/snippet}
-          <Button size="lg" variant="soft" class="mr-2" onclick={() => (confirmClear = false)}
+          <Button size="md" variant="soft" class="mr-2" onclick={() => (confirmClear = false)}
             >Cancel</Button
           >
-          <Button size="lg" tone="danger" disabled={view.busy} onclick={clearData}>Confirm</Button>
+          <Button size="md" tone="danger" disabled={view.busy} onclick={clearData}>Confirm</Button>
         </Dialog>
       {/if}
     </div>

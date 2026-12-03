@@ -5,6 +5,10 @@ import { expect, test, type Page } from "@playwright/test";
 const PHOTO_FIXTURE = fileURLToPath(new URL("../fixtures/photo.jpg", import.meta.url));
 const MODEL_TIMEOUT = 300_000;
 
+async function openAdvanced(page: Page): Promise<void> {
+  await page.getByText("Advanced: edit labels as text").click();
+}
+
 test.describe("individual photo flow", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -87,6 +91,7 @@ test.describe("individual photo flow", () => {
     await page.getByRole("link", { name: "Try without account" }).click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await openAdvanced(page);
     await expect(page.getByRole("textbox", { name: /Categories/ })).toBeVisible();
   });
 
@@ -96,6 +101,7 @@ test.describe("individual photo flow", () => {
 
     await page.getByRole("link", { name: "Continue as guest" }).click();
     await expect(page).toHaveURL(/\/app$/);
+    await openAdvanced(page);
     await expect(page.getByRole("textbox", { name: /Categories/ })).toBeVisible();
   });
 
@@ -110,6 +116,7 @@ test.describe("individual photo flow", () => {
     await page.goto("/app");
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await openAdvanced(page);
     await expect(page.getByRole("textbox", { name: /Categories/ })).toHaveValue(
       "people\nfood\nanimals\nnature\ndocuments\nscreenshots\ntransport",
     );

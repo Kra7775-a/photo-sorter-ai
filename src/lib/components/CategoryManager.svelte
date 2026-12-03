@@ -25,7 +25,7 @@
     examples: number;
   };
 
-  const inputClass = `${textFieldVariants({})} min-h-11`;
+  const inputClass = `${textFieldVariants({})} min-w-0`;
   let rows = $state<Row[]>([]);
   let store: CategoryStore | null = null;
   let error = $state<string | null>(null);
@@ -181,19 +181,17 @@
   }
 </script>
 
-<div class="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3">
-  <div class="flex flex-wrap items-start justify-between gap-3">
-    <div class="flex flex-col gap-0.5">
-      <h2 class="text-sm font-medium text-ink">Categories</h2>
-      <p class="text-xs text-ink-muted">Hints and examples stay on this device.</p>
-    </div>
+<div class="flex flex-col gap-2 rounded-md border border-line bg-panel p-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-medium text-ink">Categories</h2>
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="soft" class="min-h-11" onclick={() => (confirmPreset = true)}
+      <Button size="sm" variant="soft" onclick={() => (confirmPreset = true)}
         >Use photo-archive preset</Button
       >
-      <Button size="sm" class="min-h-11" onclick={addCategory}>+ Add category</Button>
+      <Button size="sm" onclick={addCategory}>+ Add category</Button>
     </div>
   </div>
+  <p class="text-xs text-ink-muted">Hints and examples stay on this device.</p>
 
   <Dialog bind:open={confirmPreset} size="sm">
     {#snippet title()}Replace categories?{/snippet}
@@ -208,32 +206,35 @@
   </Dialog>
 
   {#each rows as row (row.key)}
-    <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+    <div
+      class="grid min-w-0 gap-2 border-t border-line pt-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] sm:items-center"
+    >
       <input
         aria-label={`Category label ${row.savedLabel}`}
-        class={`${inputClass} w-40`}
+        class={inputClass}
         bind:value={row.label}
         onchange={() => void saveLabel(row)}
       />
       <input
         aria-label={`Hint for ${row.savedLabel}`}
-        class={`${inputClass} min-w-48 flex-1`}
+        class={inputClass}
         placeholder="e.g. vintage cars, not modern traffic"
         bind:value={row.hint}
         onchange={() => void saveHint(row)}
       />
-      <span class="shrink-0 text-xs text-ink-muted tabular-nums">
-        {row.examples}
-        {row.examples === 1 ? "example" : "examples"}
-      </span>
-      <Button
-        variant="ghost"
-        tone="danger"
-        size="sm"
-        class="min-h-11 min-w-11"
-        ariaLabel={`Delete ${row.savedLabel}`}
-        onclick={() => void deleteCategory(row)}>×</Button
-      >
+      <div class="flex min-w-0 items-center justify-between gap-2 sm:justify-end">
+        <span class="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums">
+          {row.examples}
+          {row.examples === 1 ? "example" : "examples"}
+        </span>
+        <Button
+          bare
+          size="sm"
+          class="size-8 rounded text-ink-muted hover:bg-danger-soft hover:text-danger pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          ariaLabel={`Delete ${row.savedLabel}`}
+          onclick={() => void deleteCategory(row)}>×</Button
+        >
+      </div>
     </div>
   {/each}
 
@@ -241,9 +242,9 @@
     <p class="text-xs text-danger" role="alert">{error}</p>
   {/if}
 
-  <details open class="border-t border-line pt-3">
+  <details class="border-t border-line pt-2">
     <summary
-      class="cursor-pointer text-xs font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      class="cursor-pointer rounded text-xs font-medium text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus"
     >
       Advanced: edit labels as text
     </summary>

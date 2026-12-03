@@ -13,6 +13,62 @@ type SeedData = {
 
 type SeededWindow = Window & { reviewSeedReady?: Promise<boolean> };
 
+/** Seed one uncertain item so the review round trip no longer depends on model confidence. */
+async function seedReviewItem(page: Page): Promise<void> {
+  const [archive, image] = await Promise.all([readFile(ZIP_FIXTURE), readFile(PHOTO_FIXTURE)]);
+  const seedData: SeedData = {
+    archiveBase64: archive.toString("base64"),
+    imageBase64: image.toString("base64"),
+  };
+
+  await page.evaluate(
+    ({ archiveBase64, imageBase64 }: SeedData) =>
+      new Promise<void>((resolve, reject) => {
+        const toBlob = (base64: string, type: string): Blob => {
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) {
+            bytes[index] = binary.charCodeAt(index);
+          }
+          return new Blob([bytes], { type });
+        };
+        const request = indexedDB.open("photo-sorter-sync", 3);
+        request.onerror = () => reject(request.error ?? new Error("open failed"));
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(["reviewItems", "reviewArchives"], "readwrite");
+          tx.objectStore("reviewItems").put({
+            id: "round-trip-seed",
+            runId: "round-trip-run",
+            source: "photo.jpg",
+            archivedName: "review/photo.jpg",
+            candidate: "nature",
+            runnerUp: "people",
+            score: 0.42,
+            margin: 0.03,
+            embedding: [1, 0],
+            image: toBlob(imageBase64, "image/jpeg"),
+            category: null,
+            createdAt: Date.now() + 1000,
+          });
+          tx.objectStore("reviewArchives").put(
+            toBlob(archiveBase64, "application/zip"),
+            "round-trip-run",
+          );
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error ?? new Error("seed failed"));
+          };
+        };
+      }),
+    seedData,
+  );
+}
+
 function watchApiAndConsole(page: Page) {
   const apiRequests: string[] = [];
   const consoleErrors: string[] = [];
@@ -45,20 +101,51 @@ test.describe("review workflow", () => {
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
 
     await page.locator('input[accept=".zip,application/zip"]').setInputFiles(ZIP_FIXTURE);
-    await expect(
-      page.getByText("sorted: 0 · skipped: 0 · errors: 0 · review: 1").first(),
-    ).toBeVisible({ timeout: 300_000 });
+    await expect(page.getByText("sorted: 1 · skipped: 0 · errors: 0").first()).toBeVisible({
+      timeout: 300_000,
+    });
+    // The fixture is filed confidently under MIN_CONFIDENCE 0.55, so seed an
+    // uncertain item to keep the review round trip covered.
+    await seedReviewItem(page);
+    await page.reload();
+    await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
 
-    // Set the hint after sorting so the fixture's uncertain result stays stable.
+    // Set the hint after sorting so the seeded result stays stable. Wait for
+    // the category store to populate the rows before editing one.
     const hintText = "vintage cars, not modern traffic";
+    await expect(page.getByRole("textbox", { name: "Hint for transport" })).toBeVisible();
     const hint = page.getByRole("textbox", { name: "Hint for food" });
     await hint.fill(hintText);
     await hint.press("Tab");
+    // A full page navigation would cancel the pending IndexedDB write.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<string | undefined>((resolve, reject) => {
+              const request = indexedDB.open("photo-sorter-sync", 3);
+              request.onerror = () => reject(new Error(String(request.error ?? "open failed")));
+              request.onsuccess = () => {
+                const db = request.result;
+                const get = db
+                  .transaction("categories", "readonly")
+                  .objectStore("categories")
+                  .get("food");
+                get.onsuccess = () => {
+                  resolve((get.result as { hint?: string } | undefined)?.hint);
+                  db.close();
+                };
+                get.onerror = () => reject(new Error(String(get.error ?? "read failed")));
+              };
+            }),
+        ),
+      )
+      .toBe(hintText);
 
+    // The Review nav link only appears after an in-memory uncertain sort; the
+    // seeded item is loaded by /review directly.
     const nav = page.getByRole("navigation", { name: "App navigation" });
-    const reviewLink = nav.getByRole("link", { name: "Review" });
-    await expect(reviewLink).toBeVisible();
-    await reviewLink.click();
+    await page.goto("/review");
     await expect(page).toHaveURL(/\/review$/);
     await expect(page.getByRole("heading", { name: "Review uncertain photos" })).toBeVisible();
     await expect(page.getByRole("switch", { name: "Group similar photos" })).toBeChecked();

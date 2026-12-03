@@ -38,6 +38,7 @@ test.describe("photo-archive preset", () => {
 
     await page.goto("/app");
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await page.getByText("Advanced: edit labels as text").click();
     const labels = page.getByRole("textbox", { name: "Categories — one per line" });
     await expect(labels).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Hint for nature" })).toBeVisible();

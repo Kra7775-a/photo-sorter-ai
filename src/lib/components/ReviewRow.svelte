@@ -16,37 +16,29 @@
   const deskLink =
     "inline-flex min-h-11 items-center rounded text-sm font-medium text-accent underline underline-offset-4 outline-none transition-colors hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-focus";
   const rowToggle =
-    "group flex min-h-11 min-w-0 w-full items-center gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:w-auto sm:flex-1";
+    "group flex min-h-11 min-w-0 w-full flex-col items-stretch rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
   const categorySelect =
-    "h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+    "mt-2 h-11 w-full min-w-0 rounded-md border border-line bg-canvas px-2 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
   const thumbAttrs = {
     alt: "",
     loading: "lazy" as const,
-    class: "size-12 rounded-lg object-cover",
+    decoding: "async" as const,
+    class: "aspect-square w-full rounded object-cover",
   };
   const previewAttrs = {
     width: "256",
     height: "256",
-    class: "max-h-64 max-w-full rounded-lg object-contain",
+    class: "max-h-64 max-w-full rounded object-contain",
   } as const;
 </script>
 
-<li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6">
+<li class="flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
   <Button bare class={rowToggle} ariaExpanded={expanded} onclick={onToggle}>
-    <span class="shrink-0 rounded-xl bg-canvas p-1 ring-1 ring-line"
-      ><img src={preview} {...thumbAttrs} /></span
-    >
-    <span class="min-w-0 flex-1">
-      <span class="block truncate text-sm font-medium text-ink">{item.source}</span>
-      <span class="mt-1 block truncate text-xs text-ink-muted tabular-nums"
-        >{item.candidate} · {(item.score * 100).toFixed(1)}% · runner-up {item.runnerUp ??
-          "—"}</span
-      >
+    <img src={preview} {...thumbAttrs} />
+    <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink">{item.source}</span>
+    <span class="mt-1 block min-w-0 truncate text-xs text-ink-muted tabular-nums">
+      {item.candidate} · {(item.score * 100).toFixed(1)}% · runner-up {item.runnerUp ?? "—"}
     </span>
-    <span
-      class="grid size-7 shrink-0 place-items-center rounded-full border border-line text-sm text-ink-muted transition-colors group-hover:border-accent-line group-hover:text-accent"
-      aria-hidden="true">{expanded ? "−" : "+"}</span
-    >
   </Button>
   <label class="sr-only" for={`category-${item.id}`}>Category for {item.source}</label>
   <select
@@ -61,11 +53,9 @@
     {/each}
   </select>
   {#if expanded}
-    <div class="flex w-full flex-wrap gap-5 rounded-xl bg-canvas p-4 ring-1 ring-line">
+    <div class="mt-3 flex w-full flex-col gap-3 border-t border-line pt-3">
       <img src={preview} alt={item.source} {...previewAttrs} />
-      <dl
-        class="grid min-w-48 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm font-medium text-ink-muted tabular-nums"
-      >
+      <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-ink-muted tabular-nums">
         <dt>Candidate:</dt>
         <dd class="text-ink">{item.candidate}</dd>
         <dt>Exact score:</dt>
@@ -77,7 +67,7 @@
         <dt>Archived as:</dt>
         <dd class="break-all text-ink">{item.archivedName}</dd>
       </dl>
-      <p class="w-full text-sm text-ink-muted">
+      <p class="text-xs leading-relaxed text-ink-muted">
         The model was {Math.round(item.score * 100)}% sure; {item.runnerUp ?? "another label"} was close.
       </p>
       {#if item.category !== item.candidate}

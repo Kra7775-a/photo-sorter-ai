@@ -14,7 +14,7 @@
 
   // File inputs share one look: native picker button themed via `file:` variants.
   const fileInputClass =
-    "rounded-lg text-sm text-ink-muted outline-none file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-accent-line focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60";
+    "min-w-0 rounded-md text-sm text-ink-muted outline-none file:mr-3 file:rounded-md file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-accent-line focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:file:min-h-11";
 
   function pickPhotos(event: Event): void {
     const input = event.currentTarget as HTMLInputElement;
@@ -39,8 +39,8 @@
 </script>
 
 <Card padding="sm">
-  <div class="flex flex-col gap-3">
-    <label class="flex flex-col gap-1">
+  <div class="grid gap-3 sm:grid-cols-2 sm:gap-4">
+    <label class="flex min-w-0 flex-col gap-1">
       <span class="inline-flex items-center gap-2 text-sm font-medium text-ink">
         <Icon name="photos" />
         Individual photos
@@ -55,28 +55,30 @@
       />
     </label>
 
-    <div class="flex flex-col gap-1 border-t border-line pt-3">
-      <label class="flex flex-col gap-1">
-        <span class="inline-flex items-center gap-2 text-sm font-medium text-ink">
-          <Icon name="archive" />
-          Or a ZIP archive
-        </span>
-        <span class="text-xs text-ink-muted">
-          Photos are classified and returned in a new archive, sorted into category folders. A
-          report.csv with the results is added to the root.
-        </span>
-        <input
-          type="file"
-          accept=".zip,application/zip"
-          class={fileInputClass}
-          {disabled}
-          onchange={pickArchive}
-        />
-      </label>
-    </div>
-
-    {#if pending > 0}
-      <Badge tone="accent" live="polite">processing: {pending}</Badge>
-    {/if}
+    <label
+      class="flex min-w-0 flex-col gap-1 border-t border-line pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4"
+    >
+      <span class="inline-flex items-center gap-2 text-sm font-medium text-ink">
+        <Icon name="archive" />
+        Or a ZIP archive
+      </span>
+      <span class="text-xs text-ink-muted">
+        Photos are classified and returned in a new archive, sorted into category folders. A
+        report.csv with the results is added to the root.
+      </span>
+      <input
+        type="file"
+        accept=".zip,application/zip"
+        class={fileInputClass}
+        {disabled}
+        onchange={pickArchive}
+      />
+    </label>
   </div>
+
+  {#if pending > 0}
+    <div class="mt-2">
+      <Badge tone="accent" live="polite">processing: {pending}</Badge>
+    </div>
+  {/if}
 </Card>

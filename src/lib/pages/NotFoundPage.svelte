@@ -9,16 +9,19 @@
 
 <SiteHeader />
 
-<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-20">
+<main class="mx-auto flex w-full max-w-5xl flex-col px-6 py-20">
   <section
-    class="hero-enter flex flex-col items-start gap-5"
+    class="hero-enter flex flex-col items-start gap-4"
     data-enter
     aria-labelledby="not-found-title"
   >
-    <h1 id="not-found-title" class="text-4xl font-semibold tracking-tight text-ink">
+    <h1
+      id="not-found-title"
+      class="font-display text-4xl leading-tight font-medium text-ink sm:text-5xl"
+    >
       Page not found
     </h1>
-    <p class="text-base leading-relaxed text-ink-muted">
+    <p class="max-w-2xl text-base leading-relaxed text-ink-muted">
       This page doesn't exist. The sorter is available at
       <a
         href="/app"
@@ -26,6 +29,6 @@
         >/app</a
       >.
     </p>
-    <Button href="/" variant="soft">Back to the homepage</Button>
+    <Button href="/" variant="soft" size="md">Back to the homepage</Button>
   </section>
 </main>

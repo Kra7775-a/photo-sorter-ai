@@ -20,7 +20,7 @@
     cluster.items.length === 1 ? "1 photo" : `${cluster.items.length} similar photos`,
   );
   const categorySelect =
-    "h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+    "h-11 rounded-md border border-line bg-canvas px-3 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
   function assignAll(event: Event & { currentTarget: HTMLSelectElement }): void {
     const select = event.currentTarget;
@@ -45,7 +45,7 @@
       {/each}
     </select>
   </div>
-  <ul>
+  <ul class="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-4">
     {#each cluster.items as item (item.id)}
       <ReviewRow
         {item}

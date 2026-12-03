@@ -27,11 +27,17 @@
 
 <AppHeader />
 
-<main class="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 p-6">
+<main class="mx-auto flex min-h-svh max-w-5xl flex-col gap-6 px-6 py-6">
   <h1 class="sr-only">AI Photo Sorter</h1>
   {#if view.syncNotice}
     <Alert tone="danger" role="status">{view.syncNotice}</Alert>
   {/if}
+  <SourcePicker
+    disabled={view.sorter.busy}
+    pending={view.sorter.pending}
+    onFiles={(files) => void app.handleFiles(files)}
+    onArchive={(file) => void app.handleArchive(file)}
+  />
   <CategoryManager labelsText={view.labelsText} />
   <Card padding="sm">
     <h2 class="text-sm font-medium text-ink">Category insights</h2>
@@ -40,10 +46,10 @@
         No corrections yet. Move a photo to a different category in Review to see hints here.
       </p>
     {:else}
-      <ul class="mt-2 flex flex-col gap-2">
+      <ul class="mt-2 flex flex-col gap-1">
         {#each view.insights as insight (`${insight.from}-${insight.to}`)}
           <li class="flex items-start gap-2 text-xs text-ink-muted">
-            <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-ink">
+            <span class="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-medium text-ink">
               {insight.count}
             </span>
             <span>{insight.suggestion}</span>
@@ -52,44 +58,40 @@
       </ul>
     {/if}
   </Card>
-  <SourcePicker
-    disabled={view.sorter.busy}
-    pending={view.sorter.pending}
-    onFiles={(files) => void app.handleFiles(files)}
-    onArchive={(file) => void app.handleArchive(file)}
-  />
-  {#if view.sorter.archiveProgress}
-    <div class="min-w-0 break-all">
+
+  <section class="flex min-w-0 flex-col gap-3" aria-label="Sorting results">
+    {#if view.sorter.archiveProgress}
+      <div class="min-w-0 break-all">
+        <ProgressPanel
+          label="Sorting archive"
+          percent={view.sorter.archivePercent}
+          valueNow={view.sorter.archivePercent}
+          caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
+        />
+      </div>
+    {/if}
+    {#if view.sorter.archiveResult}
+      <ArchiveResultCard result={view.sorter.archiveResult} />
+    {/if}
+    {#if view.sorter.loadingModel}
       <ProgressPanel
-        label="Sorting archive"
-        percent={view.sorter.archivePercent}
-        valueNow={view.sorter.archivePercent}
-        caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
+        label="Loading model"
+        percent={view.sorter.percent}
+        valueNow={view.sorter.percent}
+        caption={`model: ${view.sorter.percent}%`}
       />
-    </div>
-  {/if}
-  {#if view.sorter.archiveResult}
-    <ArchiveResultCard result={view.sorter.archiveResult} />
-  {/if}
-  {#if view.sorter.loadingModel}
-    <ProgressPanel
-      label="Loading model"
-      percent={view.sorter.percent}
-      valueNow={view.sorter.percent}
-      caption={`model: ${view.sorter.percent}%`}
-    />
-  {/if}
-  {#if view.sorter.failure || view.recordError}
-    <Alert tone="danger" role="alert">{view.sorter.failure ?? view.recordError}</Alert>
-  {/if}
-  {#if view.sorter.items.length === 0 && view.sorter.pending === 0 && !view.sorter.failure && !view.recordError && !view.sorter.archiveResult && !view.sorter.archiveProgress}
-    <Card padding="sm">
+    {/if}
+    {#if view.sorter.failure || view.recordError}
+      <Alert tone="danger" role="alert">{view.sorter.failure ?? view.recordError}</Alert>
+    {/if}
+    {#if view.sorter.items.length === 0 && view.sorter.pending === 0 && !view.sorter.failure && !view.recordError && !view.sorter.archiveResult && !view.sorter.archiveProgress}
       <p class="text-sm text-ink-muted">
         Choose photos or a ZIP archive — the model downloads ~145 MB on first run.
       </p>
-    </Card>
-  {/if}
-  <PhotoList items={view.sorter.items} />
+    {/if}
+    <PhotoList items={view.sorter.items} />
+  </section>
+
   <section id="history" class="scroll-mt-6">
     <HistoryPanel
       runs={view.runs}

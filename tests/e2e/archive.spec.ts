@@ -18,7 +18,10 @@ test.describe("archive sorting", () => {
     await page.goto("/app");
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
 
+    // The label editor lives in a collapsed Advanced section; open it first.
+    await page.getByText("Advanced: edit labels as text").click();
     const categories = page.getByRole("textbox", { name: /Categories/ });
+    await expect(categories).toBeVisible();
     await expect(categories).toHaveValue(
       "people\nfood\nanimals\nnature\ndocuments\nscreenshots\ntransport",
     );
@@ -27,11 +30,9 @@ test.describe("archive sorting", () => {
 
     const downloadLink = page.getByRole("link", { name: "Download photos-sorted.zip" });
     await expect(downloadLink).toBeVisible({ timeout: 300_000 });
-    // The fixture photo is uncertain under the new thresholds, so it lands in review/.
-    await expect(
-      page.getByText("sorted: 0 · skipped: 0 · errors: 0 · review: 1").first(),
-    ).toBeVisible();
-    await expect(page.getByText("1 file needs manual review in review/.").first()).toBeVisible();
+    // With MIN_CONFIDENCE 0.55 the fixture photo is filed into a category.
+    await expect(page.getByText("sorted: 1 · skipped: 0 · errors: 0").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Review uncertain photos/ })).toHaveCount(0);
 
     const downloadPromise = page.waitForEvent("download");
     await downloadLink.click();
