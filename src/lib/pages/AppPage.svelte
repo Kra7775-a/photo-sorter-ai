@@ -18,6 +18,14 @@
   // Returning from /review reloads the local corrections for the insights card.
   onMount(() => {
     void app.refreshInsights();
+
+    const prefetch = () => void app.prepareModel().catch(() => undefined);
+    if (typeof requestIdleCallback === "function") {
+      const handle = requestIdleCallback(prefetch);
+      return () => cancelIdleCallback(handle);
+    }
+    const handle = setTimeout(prefetch, 0);
+    return () => clearTimeout(handle);
   });
 </script>
 
@@ -85,9 +93,19 @@
       <Alert tone="danger" role="alert">{view.sorter.failure ?? view.recordError}</Alert>
     {/if}
     {#if view.sorter.items.length === 0 && view.sorter.pending === 0 && !view.sorter.failure && !view.recordError && !view.sorter.archiveResult && !view.sorter.archiveProgress}
-      <p class="text-sm text-ink-muted">
-        Choose photos or a ZIP archive — the model downloads ~145 MB on first run.
-      </p>
+      {#if view.sorter.preparingModel}
+        <p class="min-h-10 text-sm text-ink-muted tabular-nums sm:min-h-0" role="status">
+          Preparing model: {view.sorter.percent}%
+        </p>
+      {:else if view.sorter.modelReady}
+        <p class="min-h-10 text-sm text-ink-muted sm:min-h-0" role="status">
+          Model ready — sorting starts immediately
+        </p>
+      {:else}
+        <p class="min-h-10 text-sm text-ink-muted sm:min-h-0">
+          Choose photos or a ZIP archive — the model downloads ~145 MB on first run.
+        </p>
+      {/if}
     {/if}
     <PhotoList items={view.sorter.items} />
   </section>

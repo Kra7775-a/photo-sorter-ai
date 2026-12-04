@@ -119,6 +119,7 @@ function harness(
     return {
       classify: async () => ({ scores: [], ms: 1, embedding: [1, 0] }),
       classifyBatch: async () => [],
+      prepare: async () => undefined,
       dispose: () => undefined,
     };
   });

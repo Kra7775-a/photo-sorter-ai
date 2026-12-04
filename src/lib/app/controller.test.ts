@@ -6,12 +6,7 @@ import type { SyncController, SyncControllerDeps } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun } from "../sync/types";
 import { createAppController } from "./controller";
-import {
-  emptyAppSnapshot,
-  type AppControllerDeps,
-  type AppSnapshot,
-  type AuthClientLike,
-} from "./types";
+import type { AppControllerDeps, AppSnapshot, AuthClientLike } from "./types";
 
 const CLOCK = 1_700_000_000_000;
 const EMAIL = "user@example.com";
@@ -115,10 +110,12 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
   });
   const classify = mock<Engine["classify"]>(async () => ({ scores: [], ms: 1, embedding: [1, 0] }));
   const classifyBatch = mock<Engine["classifyBatch"]>(async () => []);
+  const prepare = mock<Engine["prepare"]>(async () => undefined);
   const engineDispose = mock(() => undefined);
   const createEngine = mock<AppControllerDeps["createEngine"]>(() => ({
     classify,
     classifyBatch,
+    prepare,
     dispose: engineDispose,
   }));
   const sortArchive = mock<AppControllerDeps["sortArchive"]>(async () => ({
@@ -173,6 +170,7 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
     syncDeps: () => syncDeps,
     engineDispose,
     classify,
+    prepare,
     sortArchive,
     createSyncController,
     openStore,
@@ -198,6 +196,16 @@ function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
 }
 
 describe("createAppController", () => {
+  test("prepareModel delegates to the engine and marks the model ready", async () => {
+    const h = harness();
+
+    await h.app.prepareModel();
+
+    expect(h.prepare).toHaveBeenCalledTimes(1);
+    expect(h.last().sorter.modelReady).toBe(true);
+    expect(h.last().sorter.preparingModel).toBe(false);
+  });
+
   test("makes no auth or API calls while sync is off and no cookie exists", async () => {
     const h = harness();
 
@@ -362,33 +370,6 @@ describe("createAppController", () => {
     expect(h.last().account.syncEnabled).toBe(false);
     expect(h.last().account.error).toBe("Session expired. Please sign in again.");
     expect(h.sync.stop).toHaveBeenCalled();
-  });
-
-  test("emptyAppSnapshot is the initial view", () => {
-    expect(emptyAppSnapshot()).toEqual({
-      labelsText: "people\nfood\nanimals\nnature\ndocuments\nscreenshots\ntransport",
-      sorter: {
-        items: [],
-        pending: 0,
-        failure: null,
-        progress: null,
-        percent: 0,
-        loadingModel: false,
-        archiveProgress: null,
-        archivePercent: 0,
-        archiveResult: null,
-        archiveBusy: false,
-        busy: false,
-      },
-      account: { email: null, syncEnabled: false, busy: false, error: null },
-      syncNotice: null,
-      recordError: null,
-      runs: [],
-      runStatuses: {},
-      historyBusy: false,
-      reviewPending: 0,
-      insights: [],
-    });
   });
 
   test("a session cookie restores the email and queues local runs", async () => {

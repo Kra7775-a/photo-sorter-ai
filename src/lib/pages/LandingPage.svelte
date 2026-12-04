@@ -1,6 +1,14 @@
 <script lang="ts">
+  import { getAppContext } from "../app/context";
   import SiteHeader from "../components/SiteHeader.svelte";
   import Icon from "../ui/Icon.svelte";
+
+  const { app } = getAppContext();
+
+  // Loading the model is a download, so it starts only on clear CTA intent.
+  function prefetchModel(): void {
+    void app.prepareModel().catch(() => undefined);
+  }
 
   const primaryCta =
     "inline-flex h-11 items-center justify-center rounded-md bg-accent px-5 font-medium text-on-accent outline-none transition-colors hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -138,7 +146,9 @@
         Sort photos and ZIP archives with a local AI model. No account, no uploads — the optional
         server is only for metadata sync you turn on yourself.
       </p>
-      <a href="/app" class={primaryCta}>Try without account</a>
+      <a href="/app" class={primaryCta} onpointerenter={prefetchModel} onfocus={prefetchModel}>
+        Try without account
+      </a>
     </div>
 
     <div class="min-w-0 lg:col-span-7">
@@ -164,7 +174,9 @@
         <div class="min-w-0 border-t border-line pt-4">
           <Icon name={feature.icon} size={22} />
           <h3 class="mt-3 text-lg font-medium text-ink">{feature.title}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-ink-muted">{feature.copy}</p>
+          <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+            {feature.copy}
+          </p>
         </div>
       {/each}
     </div>
@@ -183,10 +195,13 @@
         <li
           class="grid grid-cols-[2rem_1fr] gap-3 border-t border-line py-4 text-sm leading-relaxed text-ink-muted sm:grid-cols-[3rem_1fr]"
         >
-          <span class="text-xs text-ink-muted tabular-nums sm:text-sm"
-            >{String(index + 1).padStart(2, "0")}</span
-          >
-          <p><span class="font-medium text-ink">{step.title}</span> {step.copy}</p>
+          <span class="text-xs text-ink-muted tabular-nums sm:text-sm">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <p>
+            <span class="font-medium text-ink">{step.title}</span>
+            {step.copy}
+          </p>
         </li>
       {/each}
     </ol>
@@ -201,7 +216,9 @@
         class="min-w-0 rounded-md border border-line bg-panel p-4 text-sm leading-relaxed text-ink lg:col-span-5"
       >
         <p class="whitespace-pre-wrap">{zipTree}</p>
-        <p class="mt-4 border-t border-line pt-4 break-words text-ink">{reportHeader}</p>
+        <p class="mt-4 border-t border-line pt-4 wrap-break-word text-ink">
+          {reportHeader}
+        </p>
       </div>
       <div class="flex flex-col lg:col-span-7">
         <p class="max-w-xl text-base leading-relaxed text-ink-muted">
@@ -258,7 +275,9 @@
         {#each serverFacts as fact (fact.title)}
           <div class="min-w-0 border-t border-line pt-4">
             <h3 class="text-base font-medium text-ink">{fact.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">{fact.copy}</p>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+              {fact.copy}
+            </p>
           </div>
         {/each}
       </div>
@@ -269,15 +288,22 @@
               class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas [&::-webkit-details-marker]:hidden"
             >
               {faq.question}
-              <span aria-hidden="true" class="text-lg leading-none text-ink-muted group-open:hidden"
-                >+</span
-              >
               <span
                 aria-hidden="true"
-                class="hidden text-lg leading-none text-ink-muted group-open:inline">−</span
+                class="text-lg leading-none text-ink-muted group-open:hidden"
               >
+                +
+              </span>
+              <span
+                aria-hidden="true"
+                class="hidden text-lg leading-none text-ink-muted group-open:inline"
+              >
+                −
+              </span>
             </summary>
-            <p class="max-w-2xl pb-4 text-sm leading-relaxed text-ink-muted">{faq.answer}</p>
+            <p class="max-w-2xl pb-4 text-sm leading-relaxed text-ink-muted">
+              {faq.answer}
+            </p>
           </details>
         {/each}
       </div>

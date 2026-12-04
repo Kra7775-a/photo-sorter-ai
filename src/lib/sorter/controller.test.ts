@@ -48,6 +48,7 @@ function harness(options: Partial<SorterDeps> = {}) {
   const snapshots: SorterSnapshot[] = [];
   let sink: ((progress: { loaded: number; total: number }) => void) | null = null;
 
+  const prepare = mock<SorterDeps["prepare"]>(options.prepare ?? (async () => undefined));
   const classify = mock<SorterDeps["classify"]>(
     options.classify ?? (async () => ({ scores: SCORES, ms: 12, embedding: EMBEDDING })),
   );
@@ -59,6 +60,7 @@ function harness(options: Partial<SorterDeps> = {}) {
   );
 
   const controller = createSorterController({
+    prepare,
     classify,
     classifyBatch,
     sortArchive,
@@ -79,6 +81,7 @@ function harness(options: Partial<SorterDeps> = {}) {
 
   return {
     controller,
+    prepare,
     classify,
     classifyBatch,
     sortArchive,
@@ -190,6 +193,77 @@ describe("createSorterController", () => {
     await work;
 
     expect(h.last().loadingModel).toBe(false);
+  });
+
+  test("prepareModel dedupes concurrent calls and moves preparing to ready", async () => {
+    const gate = deferred<void>();
+    const h = harness({ prepare: mock<SorterDeps["prepare"]>(() => gate.promise) });
+
+    const first = h.controller.prepareModel();
+    const second = h.controller.prepareModel();
+
+    expect(second).toBe(first);
+    expect(h.prepare).toHaveBeenCalledTimes(1);
+    expect(h.last().preparingModel).toBe(true);
+    expect(h.last().modelReady).toBe(false);
+    expect(h.last().loadingModel).toBe(false);
+
+    gate.resolve();
+    await first;
+
+    expect(h.last().preparingModel).toBe(false);
+    expect(h.last().modelReady).toBe(true);
+
+    await h.controller.prepareModel();
+    expect(h.prepare).toHaveBeenCalledTimes(1);
+  });
+
+  test("a failed prepare clears preparing without setting ready and can be retried", async () => {
+    const h = harness({
+      prepare: mock<SorterDeps["prepare"]>(async () => {
+        throw new Error("offline");
+      }),
+    });
+
+    let message = "";
+    try {
+      await h.controller.prepareModel();
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(message).toBe("offline");
+    expect(h.last().preparingModel).toBe(false);
+    expect(h.last().modelReady).toBe(false);
+
+    h.prepare.mockImplementation(async () => undefined);
+    await h.controller.prepareModel();
+
+    expect(h.prepare).toHaveBeenCalledTimes(2);
+    expect(h.last().preparingModel).toBe(false);
+    expect(h.last().modelReady).toBe(true);
+  });
+
+  test("a successful classify marks the model ready", async () => {
+    const h = harness();
+
+    await h.controller.classifyFiles([photo("a.jpg")], LABELS);
+
+    expect(h.last().modelReady).toBe(true);
+    expect(h.last().preparingModel).toBe(false);
+    expect(h.last().loadingModel).toBe(false);
+  });
+
+  test("model status after dispose is ignored", async () => {
+    const h = harness();
+    h.modelProgress(10, 100);
+
+    h.controller.dispose();
+    await h.controller.prepareModel();
+
+    expect(h.snapshots).toHaveLength(1);
+    expect(h.last().modelReady).toBe(false);
+    expect(h.last().preparingModel).toBe(false);
   });
 
   test("sortArchiveFile returns a SyncRun and exposes the archive view", async () => {

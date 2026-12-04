@@ -83,6 +83,7 @@ export type AppControllerDeps = {
 
 export type AppController = {
   start(): Promise<void>;
+  prepareModel(): Promise<void>;
   checkSession(): Promise<void>;
   stop(): void;
   dispose(): void;
@@ -107,6 +108,8 @@ export function emptySorterSnapshot(): SorterSnapshot {
     progress: null,
     percent: 0,
     loadingModel: false,
+    modelReady: false,
+    preparingModel: false,
     archiveProgress: null,
     archivePercent: 0,
     archiveResult: null,

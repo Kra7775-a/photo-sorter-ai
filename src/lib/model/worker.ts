@@ -212,6 +212,13 @@ function toMessage(error: unknown): string {
 
 async function handle(request: WorkerRequest): Promise<void> {
   try {
+    if (request.type === "prepare") {
+      await load();
+
+      workerScope.postMessage({ type: "ready", id: request.id });
+      return;
+    }
+
     if (request.type === "classify-batch") {
       const results = await classifyBatch(request.images, request.labels, request.hints);
 

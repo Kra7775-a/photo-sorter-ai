@@ -1,6 +1,7 @@
 import type { ClassifyResult, LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
 
 export type Engine = {
+  prepare: () => Promise<void>;
   classify: (image: Blob, labels: string[], hints?: readonly string[]) => Promise<ClassifyResult>;
   classifyBatch: (
     images: readonly Blob[],
@@ -13,6 +14,7 @@ export type Engine = {
 type PendingRequest<T> = { reject: (reason: Error) => void; resolve: (result: T) => void };
 
 type Pending =
+  | (PendingRequest<void> & { kind: "prepare" })
   | (PendingRequest<ClassifyResult> & { kind: "classify" })
   | (PendingRequest<ClassifyResult[]> & { kind: "batch" });
 
@@ -61,15 +63,24 @@ export function createEngine(options: EngineOptions = {}): Engine {
       return;
     }
 
-    pending.delete(message.id);
-
     if (message.type === "error") {
+      pending.delete(message.id);
       entry.reject(new Error(message.message));
+      return;
+    }
+
+    if (message.type === "ready") {
+      if (entry.kind === "prepare") {
+        pending.delete(message.id);
+        entry.resolve();
+      }
+
       return;
     }
 
     if (message.type === "batch-result") {
       if (entry.kind === "batch") {
+        pending.delete(message.id);
         entry.resolve(message.results);
       }
 
@@ -77,6 +88,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
     }
 
     if (entry.kind === "classify") {
+      pending.delete(message.id);
       entry.resolve({
         ms: message.ms,
         scores: message.scores,
@@ -94,6 +106,22 @@ export function createEngine(options: EngineOptions = {}): Engine {
   };
 
   return {
+    prepare() {
+      if (disposed) {
+        return Promise.reject(new Error("AI engine is disposed"));
+      }
+
+      counter += 1;
+      const id = `req-${counter}`;
+
+      return new Promise<void>((resolve, reject) => {
+        pending.set(id, { kind: "prepare", reject, resolve });
+
+        const request: WorkerRequest = { type: "prepare", id };
+
+        worker.postMessage(request);
+      });
+    },
     classify(image, labels, hints) {
       if (disposed) {
         return Promise.reject(new Error("AI engine is disposed"));

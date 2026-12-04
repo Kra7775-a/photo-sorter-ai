@@ -30,18 +30,30 @@ export type ClassifyBatchRequest = {
   hints?: string[];
 };
 
+export type PrepareRequest = {
+  type: "prepare";
+  id: string;
+};
+
 export type BatchResult = {
   type: "batch-result";
   id: string;
   results: ClassifyResult[];
 };
 
-export type WorkerRequest = ClassifyRequest | ClassifyBatchRequest;
+export type WorkerRequest = ClassifyRequest | ClassifyBatchRequest | PrepareRequest;
 
 export type ProgressMessage = { type: "progress"; progress: LoadProgress };
 
 export type ClassifyResponse = { type: "result"; id: string } & ClassifyResult;
 
+export type ReadyResponse = { type: "ready"; id: string };
+
 export type ErrorResponse = { type: "error"; id: string; message: string };
 
-export type WorkerResponse = ProgressMessage | ClassifyResponse | BatchResult | ErrorResponse;
+export type WorkerResponse =
+  | ProgressMessage
+  | ClassifyResponse
+  | BatchResult
+  | ReadyResponse
+  | ErrorResponse;

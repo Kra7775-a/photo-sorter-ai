@@ -43,6 +43,7 @@ miscalibrate
 notnull
 oklch
 onnxruntime
+pointerenter
 opencode
 oxfmt
 oxlint

@@ -84,6 +84,29 @@ test.describe("individual photo flow", () => {
     await expect(archive).toBeEnabled();
   });
 
+  test("CTA intent prefetches the model and the guest makes no /api requests", async () => {
+    test.setTimeout(MODEL_TIMEOUT);
+
+    const apiRequests: string[] = [];
+    warmPage.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/")) {
+        apiRequests.push(request.url());
+      }
+    });
+
+    await warmPage.goto("/");
+    const cta = warmPage.getByRole("link", { name: "Try without account" });
+    await cta.hover();
+    await cta.click();
+    await expect(warmPage).toHaveURL(/\/app$/);
+    await expect(warmPage.getByText("Model ready — sorting starts immediately")).toBeVisible({
+      timeout: MODEL_TIMEOUT,
+    });
+
+    // Hugging Face model requests are allowed; guest /api requests are not.
+    expect(apiRequests).toEqual([]);
+  });
+
   test("the landing CTA opens the sorter without an account", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Photos stay on your device" })).toBeVisible();

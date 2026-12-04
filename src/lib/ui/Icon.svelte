@@ -8,6 +8,8 @@
     TrashIcon,
   } from "phosphor-svelte";
 
+  import BrandIcon from "./BrandIcon.svelte";
+
   type IconName = "brand" | "photos" | "archive" | "download" | "signOut" | "trash";
 
   type Props = {
@@ -30,4 +32,8 @@
   const Icon = $derived(icons[name]);
 </script>
 
-<Icon {size} class={className} aria-hidden="true" focusable="false" />
+{#if name === "brand"}
+  <BrandIcon {size} class={className} />
+{:else}
+  <Icon {size} class={className} aria-hidden="true" focusable="false" />
+{/if}

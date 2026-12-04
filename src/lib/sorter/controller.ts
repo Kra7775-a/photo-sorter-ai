@@ -4,6 +4,7 @@ import type { ArchiveProgress, ClassifyImage, SortArchiveResult } from "../archi
 import type { ClassifyResult, Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
+import { createModelPrefetch } from "./prefetch";
 
 export type SorterItem = { id: number; ms: number; name: string; scores: Score[]; url: string };
 
@@ -21,6 +22,8 @@ export type SorterSnapshot = {
   progress: { loaded: number; total: number } | null;
   percent: number;
   loadingModel: boolean;
+  modelReady: boolean;
+  preparingModel: boolean;
   archiveProgress: ArchiveProgress | null;
   archivePercent: number;
   archiveResult: ArchiveView | null;
@@ -29,6 +32,7 @@ export type SorterSnapshot = {
 };
 
 export type SorterDeps = {
+  prepare(): Promise<void>;
   classify(file: Blob, labels: string[], hints?: readonly string[]): Promise<ClassifyResult>;
   classifyBatch(
     images: Blob[],
@@ -59,6 +63,8 @@ export type SorterDeps = {
 };
 
 export type SorterController = {
+  /** Deduped model prefetch; readiness is sticky once the model has loaded. */
+  prepareModel(): Promise<void>;
   classifyFiles(files: readonly File[], labels: string[]): Promise<void>;
   sortArchiveFile(
     file: File,
@@ -94,6 +100,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
   let archiveProgress: ArchiveProgress | null = null;
   let archiveResult: ArchiveView | null = null;
   let archiveBusy = false;
+  let preparingModel = false;
   let counter = 0;
   let disposed = false;
 
@@ -109,6 +116,8 @@ export function createSorterController(deps: SorterDeps): SorterController {
       progress,
       percent: percentOf(progress?.loaded, progress?.total),
       loadingModel: pending > 0 && progress !== null && progress.loaded < progress.total,
+      modelReady: prefetch.isReady(),
+      preparingModel,
       archiveProgress,
       archivePercent: percentOf(archiveProgress?.done, archiveProgress?.total),
       archiveResult,
@@ -125,6 +134,18 @@ export function createSorterController(deps: SorterDeps): SorterController {
     progress = next;
     emit();
   });
+
+  const prefetch = createModelPrefetch(
+    () => deps.prepare(),
+    () => {
+      preparingModel = true;
+      emit();
+    },
+    () => {
+      preparingModel = false;
+      emit();
+    },
+  );
 
   async function classifyFiles(files: readonly File[], labels: string[]): Promise<void> {
     if (files.length === 0) {
@@ -153,6 +174,9 @@ export function createSorterController(deps: SorterDeps): SorterController {
           continue;
         }
 
+        // A successful classify means the worker already loaded the model.
+        prefetch.markReady();
+        preparingModel = false;
         counter += 1;
         items.unshift({
           id: counter,
@@ -262,5 +286,5 @@ export function createSorterController(deps: SorterDeps): SorterController {
     }
   }
 
-  return { classifyFiles, sortArchiveFile, dispose };
+  return { prepareModel: () => prefetch.request(), classifyFiles, sortArchiveFile, dispose };
 }

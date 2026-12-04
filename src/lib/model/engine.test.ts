@@ -5,6 +5,7 @@ import type {
   BatchResult,
   ClassifyResponse,
   LoadProgress,
+  ReadyResponse,
   WorkerRequest,
   WorkerResponse,
 } from "./protocol";
@@ -115,6 +116,81 @@ describe("createEngine", () => {
     worker.emit(response);
 
     expect(await result).toEqual({ scores, ms: 42, embedding: EMBEDDING });
+  });
+
+  test("prepare posts a prepare request and resolves on ready, ignoring stray ids", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.prepare();
+    const request = worker.posted[0];
+
+    expect(request).toEqual({ type: "prepare", id: "req-1" });
+
+    const stray: ReadyResponse = { type: "ready", id: "stray" };
+    const response: ReadyResponse = { type: "ready", id: request.id };
+
+    let settled = false;
+    void pending.then(() => {
+      settled = true;
+    });
+
+    worker.emit(stray);
+    await Bun.sleep(0);
+    expect(settled).toBe(false);
+
+    worker.emit(response);
+    expect(await pending).toBeUndefined();
+  });
+
+  test("a ready response for a classify id leaves the classify request pending", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const classified = engine.classify(IMAGE, LABELS);
+    const id = worker.posted[0].id;
+
+    let settled = false;
+    void classified.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
+
+    worker.emit({ type: "ready", id });
+    await Bun.sleep(0);
+    expect(settled).toBe(false);
+
+    worker.emit({
+      type: "result",
+      id,
+      scores: [{ label: "cat", score: 1 }],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+    expect(await classified).toMatchObject({ ms: 1 });
+  });
+
+  test("prepare rejects on an error response with its id", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = rejectionMessage(engine.prepare());
+    const id = worker.posted[0].id;
+
+    worker.emit({ type: "error", id, message: "download failed" });
+
+    expect(await pending).toBe("download failed");
+  });
+
+  test("prepare rejects after dispose without posting", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+
+    engine.dispose();
+
+    expect(await rejectionMessage(engine.prepare())).toBe("AI engine is disposed");
+    expect(worker.posted).toEqual([]);
   });
 
   test("classify forwards hints aligned with labels", async () => {

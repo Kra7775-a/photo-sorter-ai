@@ -23,6 +23,13 @@ describe("Icon", () => {
     expect(container.querySelector("svg")?.classList.contains("text-ink-muted")).toBe(true);
   });
 
+  test("renders the custom brand mark", () => {
+    const { container } = render(Icon, { name: "brand" });
+
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 64 64");
+    expect(container.querySelectorAll("svg path").length).toBeGreaterThanOrEqual(3);
+  });
+
   test("renders different path data for different names", () => {
     const brand = render(Icon, { name: "brand" });
     const brandPath = brand.container.querySelector("svg path")?.getAttribute("d");

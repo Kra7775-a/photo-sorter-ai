@@ -70,6 +70,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   }
   const engine = deps.createEngine({ onProgress: (next) => progressSink?.(next) });
   const sorter = createSorterController({
+    prepare: () => engine.prepare(),
     classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints),
     classifyBatch: (images, labels, hints) => engine.classifyBatch(images, labels, hints),
     // The real sortArchive takes a 4th options object, not a bare callback.
@@ -278,6 +279,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
 
   return {
     start,
+    prepareModel: () => sorter.prepareModel(),
     checkSession: auth.checkSession,
     stop,
     dispose,
