@@ -509,16 +509,12 @@ describe("createSorterController", () => {
     const h = harness({ sortArchive: failing });
 
     await h.controller.sortArchiveFile(photo("first.zip"), LABELS);
-    expect(h.last().archiveRows).toHaveLength(12);
-    expect(h.revoked).toEqual(liveUrls(3));
+    expect(h.last().archiveRows).toEqual([]);
+    expect(h.last().archiveLiveCounts).toEqual({ sorted: 0, skipped: 0, errors: 0, review: 0 });
+    expect(h.revoked).toEqual(liveUrls(15));
 
     h.sortArchive.mockImplementation(async () => archiveResult());
-    const second = h.controller.sortArchiveFile(photo("second.zip"), LABELS);
-    expect(h.last().archiveLiveCounts).toEqual({ sorted: 0, skipped: 0, errors: 0, review: 0 });
-    await second;
-
-    expect(h.revoked).toEqual(liveUrls(15));
-    expect(h.last().archiveRows).toEqual([]);
+    await h.controller.sortArchiveFile(photo("second.zip"), LABELS);
     expect(h.last().archiveResult?.url).toBe("blob:16");
   });
 

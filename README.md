@@ -140,7 +140,10 @@ are stored in this repository; the workflows use only `GITHUB_TOKEN`.
 ## How it works
 
 1. The user enters categories (one per line, English only).
-2. The worker lazily loads two MobileCLIP towers: text and vision.
+2. The worker lazily loads two MobileCLIP towers: text and vision. Loading starts on intent —
+   hovering or focusing **Try without account** on the landing page, or opening `/app` — and the
+   UI shows `Preparing model: N%` followed by `Model ready — sorting starts immediately`. A failed
+   prefetch never blocks a later sort: the next classify retries the download.
 3. Labels are turned into `a photo of <label>` prompts (plus `a photo of <label>, <hint>` for categories with a local hint) and cached by set.
 4. The photo embedding is compared with the label embeddings, softmax produces probabilities,
    and the UI shows the top 3.
@@ -172,8 +175,12 @@ Images are classified in batches of 8: the worker handles one batch per message 
 single vision forward and stays sequential (ONNX sessions are not reentrant). Callers
 that don't provide a batch callback keep the per-image classification path.
 
-The sorted/review/skipped/error counts appear above the download link. Synced run metadata
-carries an optional `review` count, so runs recorded before the review bucket existed stay valid.
+While sorting, the page shows cumulative sorted/review/skipped/error counts and a strip of the
+last 12 thumbnails with their categories. Each report row is emitted as soon as it is produced;
+only the thumbnail window is bounded, and its object URLs are revoked on eviction, a new run, a
+failed sort and disposal. The final ZIP is still published only after the whole archive is
+processed. Synced run metadata carries an optional `review` count, so runs recorded before the
+review bucket existed stay valid.
 
 ### Review workflow
 

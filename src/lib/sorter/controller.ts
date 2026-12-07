@@ -99,8 +99,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
   let preparingModel = false;
   let counter = 0;
   let disposed = false;
-  const revoke = (url: string): void => deps.revokeUrl(url);
-  const live = createLiveWindow(revoke);
+  const live = createLiveWindow((url: string) => deps.revokeUrl(url));
   const create = (blob: Blob): string => deps.createUrl(blob);
 
   function emit(): void {
@@ -271,6 +270,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
         rows: result.report,
       };
     } catch (error) {
+      live.reset();
       if (!disposed) {
         failure = `${file.name}: ${messageOf(error)}`;
         emit();
