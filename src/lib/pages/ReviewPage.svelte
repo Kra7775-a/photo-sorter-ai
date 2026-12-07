@@ -10,6 +10,8 @@
     reviewReportCsv,
     type ReviewSnapshot,
   } from "../review/controller";
+  import { moveReviewFocus } from "../review/keyboard";
+  import { suggestibleIds } from "../review/suggestions";
   import type { ReviewItem } from "../review/types";
   import Alert from "../ui/Alert.svelte";
   import Badge from "../ui/Badge.svelte";
@@ -29,8 +31,11 @@
   let saved = $state(false);
   let actionError = $state<string | null>(null);
   let confirmClear = $state(false);
+  let confirmAccept = $state(false);
   let groupingOverride = $state<boolean | null>(null);
 
+  const suggestible = $derived(suggestibleIds(view.items));
+  const suggested = $derived(view.items.filter((item) => suggestible.includes(item.id)));
   const hasEmbeddings = $derived(
     view.items.some((item) => Array.isArray(item.embedding) && item.embedding.length > 0),
   );
@@ -108,6 +113,13 @@
     saved = false;
   }
 
+  function acceptSuggestions(): void {
+    for (const item of suggested) {
+      setCategory(item.id, item.candidate);
+    }
+    confirmAccept = false;
+  }
+
   function assignCluster(items: ReviewItem[], category: string): void {
     for (const item of items) {
       if (item.category === null) {
@@ -162,6 +174,8 @@
   <title>Review — AI Photo Sorter</title>
 </svelte:head>
 
+<svelte:window onkeydown={moveReviewFocus} />
+
 <AppHeader />
 
 <main class="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-6 py-10 sm:py-12">
@@ -198,7 +212,19 @@
     <Card padding="none">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
         <Badge tone="accent" size="md">{reviewLabel}</Badge>
-        <p class="text-xs text-ink-muted tabular-nums">Page {page} of {pageCount}</p>
+        <p class="text-xs text-ink-muted tabular-nums">
+          {resolved.length} of {view.total} decided · Page {page} of {pageCount}
+        </p>
+        {#if suggestible.length > 0}
+          <Dialog bind:open={confirmAccept} size="sm">
+            {#snippet trigger()}Accept suggestions above 50% ({suggestible.length}){/snippet}
+            {#snippet title()}Accept {suggestible.length} suggestions?{/snippet}
+            {#snippet description()}Accepts the suggested category for every undecided photo at or
+              above 50% confidence. Each decision can still be changed here.{/snippet}
+            <Button size="md" variant="soft" onclick={() => (confirmAccept = false)}>Cancel</Button>
+            <Button size="md" onclick={acceptSuggestions}>Confirm</Button>
+          </Dialog>
+        {/if}
       </div>
       {#if hasEmbeddings}
         <div class="border-t border-line px-4 py-3 sm:px-6">

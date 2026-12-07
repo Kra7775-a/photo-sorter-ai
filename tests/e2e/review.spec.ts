@@ -69,6 +69,130 @@ async function seedReviewItem(page: Page): Promise<void> {
   );
 }
 
+/** Seed one 70% and one 30% item so the bulk threshold can be tested without the model. */
+async function seedConfidenceQueue(page: Page): Promise<void> {
+  const [archive, image] = await Promise.all([readFile(ZIP_FIXTURE), readFile(PHOTO_FIXTURE)]);
+  const seedData: SeedData = {
+    archiveBase64: archive.toString("base64"),
+    imageBase64: image.toString("base64"),
+  };
+
+  await page.addInitScript(({ archiveBase64, imageBase64 }: SeedData) => {
+    const toBlob = (base64: string, type: string): Blob => {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type });
+    };
+    const runId = "confidence-run";
+    const photo = toBlob(imageBase64, "image/jpeg");
+    const zip = toBlob(archiveBase64, "application/zip");
+    const item = (id: string, score: number, embedding: number[], createdAt: number) => ({
+      id,
+      runId,
+      source: `${id}.jpg`,
+      archivedName: `review/${id}.jpg`,
+      candidate: "nature",
+      runnerUp: "people",
+      score,
+      margin: 0.2,
+      embedding,
+      image: photo,
+      category: null,
+      createdAt,
+    });
+    const items = [item("high", 0.7, [1, 0], 1000), item("low", 0.3, [0, 1], 1001)];
+
+    (window as SeededWindow).reviewSeedReady = new Promise((resolve, reject) => {
+      const request = indexedDB.open("photo-sorter-sync", 2);
+      let seededInUpgrade = false;
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        const tx = request.transaction as IDBTransaction;
+        if (!db.objectStoreNames.contains("runs")) {
+          db.createObjectStore("runs", { keyPath: "clientRunId" });
+        }
+        if (!db.objectStoreNames.contains("settings")) {
+          db.createObjectStore("settings");
+        }
+        if (!db.objectStoreNames.contains("outbox")) {
+          db.createObjectStore("outbox");
+        }
+        if (!db.objectStoreNames.contains("reviewItems")) {
+          db.createObjectStore("reviewItems", { keyPath: "id" }).createIndex("byRun", "runId");
+        }
+        if (!db.objectStoreNames.contains("reviewArchives")) {
+          db.createObjectStore("reviewArchives");
+        }
+        for (const entry of items) {
+          tx.objectStore("reviewItems").put(entry);
+        }
+        tx.objectStore("reviewArchives").put(zip, runId);
+        seededInUpgrade = true;
+      };
+
+      request.onerror = () => reject(new Error(String(request.error ?? "open failed")));
+      request.onsuccess = () => {
+        const db = request.result;
+        if (seededInUpgrade) {
+          db.close();
+          resolve(true);
+          return;
+        }
+        const tx = db.transaction(["reviewItems", "reviewArchives"], "readwrite");
+        for (const entry of items) {
+          tx.objectStore("reviewItems").put(entry);
+        }
+        tx.objectStore("reviewArchives").put(zip, runId);
+        tx.oncomplete = () => {
+          db.close();
+          resolve(true);
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(new Error(String(tx.error ?? "seed failed")));
+        };
+      };
+    });
+  }, seedData);
+}
+
+type StoredReviewState = {
+  categories: Record<string, string | null>;
+  corrections: number;
+};
+
+function storedReviewState(page: Page): Promise<StoredReviewState> {
+  return page.evaluate(
+    () =>
+      new Promise<StoredReviewState>((resolve, reject) => {
+        const request = indexedDB.open("photo-sorter-sync", 3);
+        request.onerror = () => reject(new Error(String(request.error ?? "open failed")));
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(["reviewItems", "corrections"], "readonly");
+          const items = tx.objectStore("reviewItems").getAll();
+          const corrections = tx.objectStore("corrections").count();
+          tx.oncomplete = () => {
+            const categories: Record<string, string | null> = {};
+            for (const entry of items.result as Array<{ id: string; category: string | null }>) {
+              categories[entry.id] = entry.category;
+            }
+            resolve({ categories, corrections: corrections.result });
+            db.close();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(new Error(String(tx.error ?? "read failed")));
+          };
+        };
+      }),
+  );
+}
+
 function watchApiAndConsole(page: Page) {
   const apiRequests: string[] = [];
   const consoleErrors: string[] = [];
@@ -338,6 +462,57 @@ test.describe("review workflow", () => {
     await page.getByRole("button", { name: "Save & rebuild ZIP" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.zip$/);
+
+    expect(apiRequests).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("bulk accept resolves only suggestions above 50% and records no correction", async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
+
+    const { apiRequests, consoleErrors } = watchApiAndConsole(page);
+    await seedConfidenceQueue(page);
+    await page.goto("/review");
+    await page.evaluate(() => (window as SeededWindow).reviewSeedReady);
+
+    await expect(page.getByText("2 photos to review")).toBeVisible();
+    await expect(page.getByText("0 of 2 decided")).toBeVisible();
+    const accept = page.getByRole("button", { name: "Accept suggestions above 50% (1)" });
+    await expect(accept).toHaveText("Accept suggestions above 50% (1)");
+
+    await accept.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Accept 1 suggestions?" })).toBeVisible();
+    await expect(dialog).toContainText("50%");
+    await expect(dialog).toContainText("changed here");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("0 of 2 decided")).toBeVisible();
+
+    await accept.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("1 of 2 decided")).toBeVisible();
+    await expect(accept).toHaveCount(0);
+
+    const high = page.locator("main li").filter({ hasText: "high.jpg" });
+    const low = page.locator("main li").filter({ hasText: "low.jpg" });
+    expect(await high.getByRole("combobox", { name: "Category for high.jpg" }).inputValue()).toBe(
+      "nature",
+    );
+    expect(await low.getByRole("combobox", { name: "Category for low.jpg" }).inputValue()).toBe("");
+
+    // Arrow keys move through the visible row buttons; Enter/Space stay native.
+    await low.locator("[data-review-row]").focus();
+    await low.locator("[data-review-row]").press("ArrowRight");
+    await expect(high.locator("[data-review-row]")).toBeFocused();
+
+    await expect
+      .poll(() => storedReviewState(page))
+      .toEqual({ categories: { high: "nature", low: null }, corrections: 0 });
+    const finalState = await storedReviewState(page);
+    expect(finalState.corrections).toBe(0);
 
     expect(apiRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);

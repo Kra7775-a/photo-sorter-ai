@@ -33,13 +33,19 @@
 </script>
 
 <li class="flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
-  <Button bare class={rowToggle} ariaExpanded={expanded} onclick={onToggle}>
+  <button
+    type="button"
+    data-review-row
+    class="inline-flex items-center justify-center {rowToggle} pointer-coarse:min-h-11"
+    aria-expanded={expanded}
+    onclick={onToggle}
+  >
     <img src={preview} {...thumbAttrs} />
     <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink">{item.source}</span>
     <span class="mt-1 block min-w-0 truncate text-xs text-ink-muted tabular-nums">
       {item.candidate} · {(item.score * 100).toFixed(1)}% · runner-up {item.runnerUp ?? "—"}
     </span>
-  </Button>
+  </button>
   <label class="sr-only" for={`category-${item.id}`}>Category for {item.source}</label>
   <select
     id={`category-${item.id}`}
