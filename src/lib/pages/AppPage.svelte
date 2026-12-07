@@ -3,6 +3,7 @@
 
   import { getAppContext } from "../app/context";
   import AppHeader from "../components/AppHeader.svelte";
+  import ArchiveLiveList from "../components/ArchiveLiveList.svelte";
   import ArchiveResultCard from "../components/ArchiveResultCard.svelte";
   import CategoryManager from "../components/CategoryManager.svelte";
   import HistoryPanel from "../components/HistoryPanel.svelte";
@@ -77,6 +78,9 @@
           caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
         />
       </div>
+      {#if view.sorter.archiveRows.length > 0}
+        <ArchiveLiveList rows={view.sorter.archiveRows} counts={view.sorter.archiveLiveCounts} />
+      {/if}
     {/if}
     {#if view.sorter.archiveResult}
       <ArchiveResultCard result={view.sorter.archiveResult} />

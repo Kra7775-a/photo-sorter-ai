@@ -1,10 +1,15 @@
 import type { Counts } from "#shared/counts";
 
+import type { ReportRow } from "../archive/naming";
 import type { ArchiveProgress, ClassifyImage, SortArchiveResult } from "../archive/sort";
 import type { ClassifyResult, Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
+import { createLiveWindow, type ArchiveRow } from "./live-rows";
 import { createModelPrefetch } from "./prefetch";
+import { messageOf, percentOf } from "./utils";
+
+export type { ArchiveRow };
 
 export type SorterItem = { id: number; ms: number; name: string; scores: Score[]; url: string };
 
@@ -26,6 +31,8 @@ export type SorterSnapshot = {
   preparingModel: boolean;
   archiveProgress: ArchiveProgress | null;
   archivePercent: number;
+  archiveRows: ArchiveRow[];
+  archiveLiveCounts: Counts;
   archiveResult: ArchiveView | null;
   archiveBusy: boolean;
   busy: boolean;
@@ -51,6 +58,7 @@ export type SorterDeps = {
     ) => Promise<ClassifyResult[]>,
     onReview?: (item: ReviewDraft) => void,
     hints?: readonly string[],
+    onResult?: (row: ReportRow, image?: Blob) => void,
   ): Promise<SortArchiveResult>;
   onReview?: (item: ReviewDraft) => void;
   createUrl(blob: Blob): string;
@@ -76,18 +84,6 @@ export type SorterController = {
   dispose(): void;
 };
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function percentOf(done: number | undefined, total: number | undefined): number {
-  if (done === undefined || total === undefined || total <= 0) {
-    return 0;
-  }
-
-  return Math.min(100, Math.round((done / total) * 100));
-}
-
 /**
  * Client-only photo orchestration: all browser/model/archive access is injected,
  * so every state transition can be exercised without a DOM or a worker.
@@ -103,6 +99,9 @@ export function createSorterController(deps: SorterDeps): SorterController {
   let preparingModel = false;
   let counter = 0;
   let disposed = false;
+  const revoke = (url: string): void => deps.revokeUrl(url);
+  const live = createLiveWindow(revoke);
+  const create = (blob: Blob): string => deps.createUrl(blob);
 
   function emit(): void {
     if (disposed) {
@@ -120,6 +119,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
       preparingModel,
       archiveProgress,
       archivePercent: percentOf(archiveProgress?.done, archiveProgress?.total),
+      ...live.snapshot(),
       archiveResult,
       archiveBusy,
       busy: archiveBusy || pending > 0,
@@ -216,6 +216,13 @@ export function createSorterController(deps: SorterDeps): SorterController {
     failure = null;
     archiveBusy = true;
     archiveProgress = { done: 0, total: 0, current: file.name };
+    live.reset();
+    const collect = (row: ReportRow, image?: Blob): void => {
+      if (!disposed) {
+        live.collect(row, image, create);
+        emit();
+      }
+    };
 
     if (archiveResult !== null) {
       deps.revokeUrl(archiveResult.url);
@@ -239,12 +246,14 @@ export function createSorterController(deps: SorterDeps): SorterController {
         (images, labels, nextHints) => deps.classifyBatch(images, labels, nextHints),
         onReview,
         hints,
+        collect,
       );
 
       if (disposed) {
         return null;
       }
 
+      live.reset();
       archiveResult = {
         counts: result.counts,
         failures: result.report
@@ -284,6 +293,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
     if (archiveResult !== null) {
       deps.revokeUrl(archiveResult.url);
     }
+    live.reset();
   }
 
   return { prepareModel: () => prefetch.request(), classifyFiles, sortArchiveFile, dispose };

@@ -13,10 +13,14 @@ test.describe("archive sorting", () => {
   test("sorts a ZIP, records a run and keeps it visible across navigation", async ({ page }) => {
     test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
     // First run downloads MobileCLIP (~145 MB) and the ONNX WASM runtime.
-    test.setTimeout(360_000);
+    test.setTimeout(600_000);
 
     await page.goto("/app");
     await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    // /app prefetches the model; wait for it so the sort itself has a warm worker.
+    await expect(page.getByText("Model ready — sorting starts immediately")).toBeVisible({
+      timeout: 300_000,
+    });
 
     // The label editor lives in a collapsed Advanced section; open it first.
     await page.getByText("Advanced: edit labels as text").click();

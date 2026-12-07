@@ -3,8 +3,10 @@ import { describe, expect, mock, test } from "bun:test";
 import type { ReportRow } from "../archive/naming";
 import type { ArchiveProgress, SortArchiveResult } from "../archive/sort";
 import type { ClassifyResult, Score } from "../model/protocol";
+import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
 import { createSorterController, type SorterDeps, type SorterSnapshot } from "./controller";
+import { emittingSort, liveRows, liveUrls, mixedStatusRows } from "./live-rows-fixture";
 
 const LABELS = ["people", "food"];
 const SCORES: Score[] = [{ label: "people", score: 0.9 }];
@@ -58,13 +60,14 @@ function harness(options: Partial<SorterDeps> = {}) {
   const classifyBatch = mock<SorterDeps["classifyBatch"]>(
     options.classifyBatch ?? (async () => []),
   );
+  const createUrl = (_blob: Blob): string => `blob:${++urlId}`;
 
   const controller = createSorterController({
     prepare,
     classify,
     classifyBatch,
     sortArchive,
-    createUrl: () => `blob:${++urlId}`,
+    createUrl,
     revokeUrl: (url) => {
       revoked.push(url);
     },
@@ -85,6 +88,7 @@ function harness(options: Partial<SorterDeps> = {}) {
     classify,
     classifyBatch,
     sortArchive,
+    createUrl,
     snapshots,
     revoked,
     last(): SorterSnapshot {
@@ -468,5 +472,128 @@ describe("createSorterController", () => {
     expect(await work).toBeNull();
     expect(h.revoked).toEqual([]);
     expect(h.last().archiveResult).toBeNull();
+  });
+
+  test("the live window keeps the last 12 rows and revokes dropped thumbnails", async () => {
+    const gate = deferred<SortArchiveResult>();
+    const emitted = liveRows(15);
+    const h = harness({ sortArchive: emittingSort(emitted, () => gate.promise) });
+
+    const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+
+    const rows = h.last().archiveRows;
+    expect(rows.map((row) => row.source)).toEqual(emitted.slice(3).map(({ row }) => row.source));
+    expect(rows.map((row) => row.url)).toEqual(liveUrls(15).slice(3));
+    expect(rows[0]).toMatchObject({
+      source: "photo-3.jpg",
+      category: "people",
+      status: "sorted",
+      score: 4,
+    });
+    expect(h.revoked).toEqual(liveUrls(3));
+
+    gate.resolve(archiveResult());
+    await work;
+  });
+
+  test("a second sort revokes the remaining thumbnails from the first run", async () => {
+    const emitted = liveRows(15);
+    const failing = mock<SorterDeps["sortArchive"]>(
+      async (_file, _labels, _classify, _onProgress, _batch, _review, _hints, onResult) => {
+        for (const { row, image } of emitted) {
+          onResult?.(row, image);
+        }
+        throw new Error("corrupt zip");
+      },
+    );
+    const h = harness({ sortArchive: failing });
+
+    await h.controller.sortArchiveFile(photo("first.zip"), LABELS);
+    expect(h.last().archiveRows).toHaveLength(12);
+    expect(h.revoked).toEqual(liveUrls(3));
+
+    h.sortArchive.mockImplementation(async () => archiveResult());
+    const second = h.controller.sortArchiveFile(photo("second.zip"), LABELS);
+    expect(h.last().archiveLiveCounts).toEqual({ sorted: 0, skipped: 0, errors: 0, review: 0 });
+    await second;
+
+    expect(h.revoked).toEqual(liveUrls(15));
+    expect(h.last().archiveRows).toEqual([]);
+    expect(h.last().archiveResult?.url).toBe("blob:16");
+  });
+
+  test("live counts cover the whole archive while the window keeps 12 rows", async () => {
+    const gate = deferred<SortArchiveResult>();
+    const h = harness({ sortArchive: emittingSort(mixedStatusRows(), () => gate.promise) });
+    const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+
+    expect(h.last().archiveRows).toHaveLength(12);
+    expect(h.last().archiveLiveCounts).toEqual({ sorted: 10, review: 2, skipped: 2, errors: 1 });
+
+    gate.resolve(archiveResult());
+    await work;
+
+    expect(h.last().archiveLiveCounts).toEqual({ sorted: 0, review: 0, skipped: 0, errors: 0 });
+  });
+
+  test("publishing the result clears and revokes every live thumbnail", async () => {
+    const gate = deferred<SortArchiveResult>();
+    const h = harness({ sortArchive: emittingSort(liveRows(15), () => gate.promise) });
+    const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+
+    expect(h.last().archiveRows).toHaveLength(12);
+
+    gate.resolve(archiveResult());
+    await work;
+
+    expect(h.last().archiveRows).toEqual([]);
+    expect(h.revoked).toEqual(liveUrls(15));
+    expect(h.last().archiveResult?.url).toBe("blob:16");
+  });
+
+  test("dispose revokes every live thumbnail", async () => {
+    const gate = deferred<SortArchiveResult>();
+    const h = harness({ sortArchive: emittingSort(liveRows(15), () => gate.promise) });
+    const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+
+    expect(h.last().archiveRows).toHaveLength(12);
+
+    h.controller.dispose();
+    gate.resolve(archiveResult());
+    await work;
+
+    expect(h.revoked).toEqual(liveUrls(15));
+  });
+
+  test("review thumbnails keep their own object URLs", async () => {
+    const emitted = liveRows(15);
+    const onReview = mock<NonNullable<SorterDeps["onReview"]>>(() => undefined);
+    const draft: ReviewDraft = {
+      source: "review.jpg",
+      archivedName: "review/review.jpg",
+      candidate: "people",
+      runnerUp: null,
+      score: 0.4,
+      margin: 0.1,
+      embedding: [1, 0],
+      image: new Blob(["review"]),
+    };
+    const sortArchive = mock<SorterDeps["sortArchive"]>(
+      async (_file, _labels, _classify, _onProgress, _batch, review, _hints, onResult) => {
+        for (const { row, image } of emitted) {
+          onResult?.(row, image);
+          review?.(draft);
+        }
+        return archiveResult();
+      },
+    );
+    const h = harness({ sortArchive, onReview });
+
+    await h.controller.sortArchiveFile(photo("holiday.zip"), LABELS, undefined, onReview);
+    const reviewUrl = h.createUrl(draft.image);
+
+    expect(onReview).toHaveBeenCalledTimes(15);
+    expect(h.revoked).toEqual(liveUrls(15));
+    expect(h.revoked).not.toContain(reviewUrl);
   });
 });

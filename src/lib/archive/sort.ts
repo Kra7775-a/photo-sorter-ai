@@ -42,6 +42,7 @@ export type ArchiveProgress = {
 
 export type SortArchiveOptions = {
   onProgress?: (progress: ArchiveProgress) => void;
+  onResult?: (row: ReportRow, image?: Blob) => void;
   onReview?: (item: ReviewDraft) => void;
   hints?: readonly string[];
 };
@@ -125,7 +126,7 @@ export async function sortArchive(
       error: string,
       status: "error" | "skipped" = "error",
     ): void {
-      report.push({
+      const row: ReportRow = {
         source,
         archivedName: "",
         category: "",
@@ -135,7 +136,9 @@ export async function sortArchive(
         runnerUp: null,
         status,
         error,
-      });
+      };
+      report.push(row);
+      options.onResult?.(row);
       done += 1;
       options.onProgress?.({ done, total, current: source });
     }
@@ -146,7 +149,7 @@ export async function sortArchive(
       const review = decision?.review === true;
       const outputName = safeFileName(baseName(item.source));
       const name = uniquePath(`${folder}/${outputName}`, usedPaths);
-      report.push({
+      const row: ReportRow = {
         source: item.source,
         archivedName: name,
         category: review ? "review" : folder,
@@ -156,7 +159,9 @@ export async function sortArchive(
         runnerUp: decision?.runnerUp ?? null,
         status: review ? "review" : "sorted",
         error: "",
-      });
+      };
+      report.push(row);
+      options.onResult?.(row, item.image);
       done += 1;
       options.onProgress?.({ done, total, current: item.source });
       if (review) {

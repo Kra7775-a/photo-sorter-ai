@@ -13,6 +13,7 @@ import {
 import type { Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import { parseBatchSize } from "./batch-size";
+import type { ReportRow } from "./naming";
 import {
   BATCH_SIZE,
   sortArchive,
@@ -162,19 +163,16 @@ describe("sortArchive", () => {
           : withEmbedding(scoresFor("nature", 0.8)),
       { onProgress: (next) => progress.push(next) },
     );
-
     expect(result.fileName).toBe("photos-sorted.zip");
     expect(result.counts).toEqual({ errors: 0, skipped: 1, sorted: 3, review: 0 });
 
     const { entries, names } = await readArchive(result.blob);
-
     expect(names).toEqual(["nature/dog.png", "people/cat (2).jpg", "people/cat.jpg", "report.csv"]);
     expect(progress[0]).toEqual({ current: "", done: 0, total: 4 });
     expect(progress.at(-1)).toEqual({ current: "album/dog.png", done: 4, total: 4 });
     expect(progress).toHaveLength(5);
 
     const report = await readText(entries, "report.csv");
-
     expect(report).toContain(
       "album/cat.jpg,people/cat.jpg,people,0.7000,0.5000,people,animals,sorted,",
     );
@@ -186,7 +184,6 @@ describe("sortArchive", () => {
     const message = rejectionMessage(
       sortArchive(input, ["people"], async () => withEmbedding(scoresFor("people", 0.9))),
     );
-
     expect(await message).toBe("Unsafe filename");
   });
 
@@ -202,15 +199,12 @@ describe("sortArchive", () => {
 
       return withEmbedding(scoresFor("nature", 0.9));
     });
-
     expect(result.counts).toEqual({ errors: 1, skipped: 0, sorted: 1, review: 0 });
 
     const { entries, names } = await readArchive(result.blob);
-
     expect(names).toEqual(["nature/ok.jpg", "report.csv"]);
 
     const report = await readText(entries, "report.csv");
-
     expect(report).toContain("a/fail.jpg,,,,,,,error,decode failed");
     expect(report).toContain("a/ok.jpg,nature/ok.jpg,nature,0.9000,0.4000,nature,other,sorted,");
   });
@@ -224,19 +218,36 @@ describe("sortArchive", () => {
     const result = await sortArchive(input, ["nature"], async () =>
       withEmbedding(scoresFor("nature", 0.9)),
     );
-
     expect(result.counts).toEqual({ errors: 1, skipped: 0, sorted: 1, review: 0 });
 
     const { entries, names } = await readArchive(result.blob);
-
     expect(names).toEqual(["nature/good.jpg", "report.csv"]);
 
     const report = await readText(entries, "report.csv");
-
     expect(report).toContain("a/bad.jpg,,,,,,,error,");
     expect(report).toContain(
       "a/good.jpg,nature/good.jpg,nature,0.9000,0.4000,nature,other,sorted,",
     );
+  });
+
+  test("emits one result per entry with an image only for classified entries", async () => {
+    const pristine = await makeArchive([
+      { name: "a/valid.jpg", data: "valid" },
+      { name: "a/notes.txt", data: "ignore" },
+      { name: "a/bad.jpg", data: "corrupt-me" },
+    ]);
+    const emitted = [] as Array<{ row: ReportRow; image?: Blob }>;
+    const sources = ["a/valid.jpg", "a/notes.txt", "a/bad.jpg"];
+    const input = await corruptData(pristine, "corrupt-me");
+    const classify = async () => withEmbedding(scoresFor("people", 0.9));
+    const result = await sortArchive(input, ["people"], classify, {
+      onResult: (row, image) => emitted.push({ row, image }),
+    });
+    expect(emitted.map(({ row }) => row)).toEqual(result.report);
+    expect(emitted.map(({ row }) => row.source)).toEqual(sources);
+    expect(emitted.map(({ row }) => row.status)).toEqual(["sorted", "skipped", "error"]);
+    expect(await emitted[0].image?.text()).toBe("valid");
+    expect(emitted.slice(1).map(({ image }) => image)).toEqual([undefined, undefined]);
   });
 
   test("writes the report even when the archive has no images", async () => {
@@ -244,11 +255,9 @@ describe("sortArchive", () => {
     const result = await sortArchive(input, ["nature"], async () => {
       throw new Error("must not be called");
     });
-
     expect(result.counts).toEqual({ errors: 0, skipped: 1, sorted: 0, review: 0 });
 
     const { entries, names } = await readArchive(result.blob);
-
     expect(names).toEqual(["report.csv"]);
     expect(await readText(entries, "report.csv")).toContain(
       "readme.txt,,,,,,,skipped,not a supported image",
@@ -264,7 +273,6 @@ describe("sortArchive", () => {
         return withEmbedding([]);
       }),
     );
-
     expect(await message).toBe("At least one category is required");
     expect(called).toBe(false);
   });

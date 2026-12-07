@@ -74,12 +74,12 @@ export function createAppController(deps: AppControllerDeps): AppController {
     classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints),
     classifyBatch: (images, labels, hints) => engine.classifyBatch(images, labels, hints),
     // The real sortArchive takes a 4th options object, not a bare callback.
-    sortArchive: async (file, labels, classify, onProgress, cb, onReview, hints) => {
+    sortArchive: async (file, labels, classify, onProgress, cb, onReview, hints, onResult) => {
       const result = await deps.sortArchive(
         file,
         labels,
         classify,
-        { onProgress, onReview, hints },
+        { onProgress, onResult, onReview, hints },
         cb,
       );
       archiveBlob = result.blob;
