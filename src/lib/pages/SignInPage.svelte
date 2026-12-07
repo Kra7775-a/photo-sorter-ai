@@ -58,7 +58,7 @@
     />
   </Card>
 
-  <p class="rounded-lg border border-line bg-panel p-4 text-sm text-ink-muted">
+  <p class="rounded-md border border-line bg-panel p-4 text-sm text-ink-muted">
     Sync stays off until you turn it on yourself in the account menu. Photos are never uploaded.
   </p>
 

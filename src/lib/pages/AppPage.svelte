@@ -58,7 +58,7 @@
       <ul class="mt-2 flex flex-col gap-1">
         {#each view.insights as insight (`${insight.from}-${insight.to}`)}
           <li class="flex items-start gap-2 text-xs text-ink-muted">
-            <span class="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-medium text-ink">
+            <span class="shrink-0 rounded bg-accent-soft px-2 py-1 font-medium text-ink">
               {insight.count}
             </span>
             <span>{insight.suggestion}</span>

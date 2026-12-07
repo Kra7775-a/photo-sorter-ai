@@ -56,14 +56,14 @@
 
 <a
   href="#main"
-  class="sr-only rounded-lg bg-panel px-4 py-2 text-sm font-medium text-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+  class="sr-only rounded-md bg-panel px-4 py-2 text-sm font-medium text-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
 >
   Skip to main content
 </a>
 <div
   id="main"
   tabindex="-1"
-  class="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+  class="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
 >
   {@render children()}
 </div>

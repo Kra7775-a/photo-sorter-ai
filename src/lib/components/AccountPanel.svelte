@@ -40,7 +40,7 @@
       </Button>
     </div>
 
-    <details class="rounded-lg border border-line p-3 text-xs">
+    <details class="rounded-md border border-line p-3 text-xs">
       <summary
         class="cursor-pointer text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
@@ -73,7 +73,7 @@
       </form>
     </details>
 
-    <div class="rounded-lg bg-accent-soft p-3">
+    <div class="rounded-md bg-accent-soft p-3">
       <Switch
         checked={syncEnabled}
         label="Sync metadata"

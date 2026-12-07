@@ -4,7 +4,7 @@
   const linkClass =
     "rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
   const ctaClass =
-    "inline-flex h-9 items-center rounded-lg bg-accent px-4 font-medium text-on-accent outline-none hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+    "inline-flex h-10 items-center rounded-md bg-accent px-4 font-medium text-on-accent outline-none hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas pointer-coarse:min-h-11";
 </script>
 
 <header class="border-b border-line bg-panel">
@@ -14,7 +14,7 @@
   >
     <a
       href="/"
-      class="inline-flex items-center gap-2 rounded-lg text-lg font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      class="inline-flex items-center gap-2 rounded-md text-lg font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Icon name="brand" size={24} />
       AI Photo Sorter

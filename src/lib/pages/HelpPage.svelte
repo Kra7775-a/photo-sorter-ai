@@ -2,7 +2,7 @@
   import SiteHeader from "../components/SiteHeader.svelte";
   import Button from "../ui/Button.svelte";
 
-  const codeClass = "rounded bg-accent-soft px-1 py-0.5 text-ink";
+  const codeClass = "rounded bg-accent-soft px-1 py-1 text-ink";
 </script>
 
 <svelte:head>

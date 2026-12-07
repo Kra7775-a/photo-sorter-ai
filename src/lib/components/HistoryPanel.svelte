@@ -82,7 +82,7 @@
                   bare
                   onclick={() => void toggle(run.clientRunId)}
                   ariaExpanded={expanded.has(run.clientRunId)}
-                  class="flex min-w-0 flex-col gap-1 rounded-lg text-left"
+                  class="flex min-w-0 flex-col gap-1 rounded-md text-left"
                 >
                   <span class="truncate text-sm font-medium text-ink">{run.sourceName}</span>
                   <span class="text-xs text-ink-muted">{formatDate(run.createdAt)}</span>

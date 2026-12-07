@@ -13,7 +13,7 @@
   const linkClass =
     "rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
   const guestClass =
-    "inline-flex h-9 items-center rounded-full border border-accent-line px-4 text-sm font-medium text-accent outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-focus";
+    "inline-flex h-10 items-center rounded-md border border-accent-line px-4 text-sm font-medium text-accent outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11";
 
   const path = $derived(page.url.pathname);
   const onSorter = $derived(path === "/app" && page.url.hash !== "#history");
@@ -24,7 +24,7 @@
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
     <a
       href="/app"
-      class="inline-flex items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      class="inline-flex items-center gap-2 rounded-md text-base font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Icon name="brand" size={22} />
       AI Photo Sorter

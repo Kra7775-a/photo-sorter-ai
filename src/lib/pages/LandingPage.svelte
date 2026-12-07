@@ -135,7 +135,7 @@
     data-enter
     aria-labelledby="landing-title"
   >
-    <div class="flex flex-col items-start gap-5 lg:col-span-5">
+    <div class="flex flex-col items-start gap-6 lg:col-span-5">
       <h1
         id="landing-title"
         class="font-display text-4xl leading-tight font-medium tracking-tight text-ink sm:text-5xl"
@@ -163,13 +163,13 @@
   </section>
 
   <section
-    class="grid gap-5 border-t border-line pt-8 sm:grid-cols-12"
+    class="grid gap-6 border-t border-line pt-8 sm:grid-cols-12"
     aria-labelledby="features-title"
   >
     <h2 id="features-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
       What the sorter does
     </h2>
-    <div class="grid gap-5 sm:col-span-8 sm:grid-cols-3 sm:gap-6">
+    <div class="grid gap-6 sm:col-span-8 sm:grid-cols-3 sm:gap-6">
       {#each features as feature (feature.title)}
         <div class="min-w-0 border-t border-line pt-4">
           <Icon name={feature.icon} size={22} />
@@ -184,7 +184,7 @@
 
   <section
     id="how"
-    class="grid scroll-mt-6 gap-5 border-t border-line pt-8 sm:grid-cols-12"
+    class="grid scroll-mt-6 gap-6 border-t border-line pt-8 sm:grid-cols-12"
     aria-labelledby="how-title"
   >
     <h2 id="how-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
@@ -207,7 +207,7 @@
     </ol>
   </section>
 
-  <section class="grid gap-5 border-t border-line pt-8 sm:grid-cols-12" aria-labelledby="zip-title">
+  <section class="grid gap-6 border-t border-line pt-8 sm:grid-cols-12" aria-labelledby="zip-title">
     <h2 id="zip-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
       Inside a sorted ZIP
     </h2>
@@ -235,7 +235,7 @@
   </section>
 
   <section
-    class="grid gap-5 border-t border-line pt-8 sm:grid-cols-12"
+    class="grid gap-6 border-t border-line pt-8 sm:grid-cols-12"
     aria-labelledby="review-title"
   >
     <h2 id="review-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
@@ -264,7 +264,7 @@
   </section>
 
   <section
-    class="grid gap-5 border-t border-line pt-8 sm:grid-cols-12"
+    class="grid gap-6 border-t border-line pt-8 sm:grid-cols-12"
     aria-labelledby="server-title"
   >
     <h2 id="server-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
@@ -311,7 +311,7 @@
   </section>
 
   <section
-    class="grid gap-5 border-t border-line pt-8 sm:grid-cols-12"
+    class="grid gap-6 border-t border-line pt-8 sm:grid-cols-12"
     aria-labelledby="privacy-title"
   >
     <h2 id="privacy-title" class="font-display text-2xl font-medium text-ink sm:col-span-4">
