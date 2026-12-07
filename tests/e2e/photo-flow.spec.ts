@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -7,6 +8,23 @@ const MODEL_TIMEOUT = 300_000;
 
 async function openAdvanced(page: Page): Promise<void> {
   await page.getByText("Advanced: edit labels as text").click();
+}
+
+async function dropPhoto(page: Page, name: string, bytes: Uint8Array): Promise<void> {
+  const dataTransfer = await page.evaluateHandle(
+    ({ name, bytes }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(bytes)], name, { type: "image/jpeg" }));
+
+      return transfer;
+    },
+    { name, bytes: Array.from(bytes) },
+  );
+  const zone = page.locator('[data-testid="source-drop-zone"]');
+
+  await zone.dispatchEvent("dragenter", { dataTransfer });
+  await zone.dispatchEvent("dragover", { dataTransfer });
+  await zone.dispatchEvent("drop", { dataTransfer });
 }
 
 test.describe("individual photo flow", () => {
@@ -62,6 +80,24 @@ test.describe("individual photo flow", () => {
     await expect(item).toBeVisible({ timeout: MODEL_TIMEOUT });
     await expect(item.locator("span").filter({ hasText: /· \d+%$/ })).toHaveCount(3);
     await expect(item.getByText(/\d+ ms/)).toBeVisible();
+  });
+
+  test("dropping one photo shows it in the results with no /api requests", async () => {
+    test.setTimeout(MODEL_TIMEOUT);
+
+    const apiRequests: string[] = [];
+    warmPage.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/")) {
+        apiRequests.push(request.url());
+      }
+    });
+
+    await warmPage.goto("/app");
+    await dropPhoto(warmPage, "dropped.jpg", await readFile(PHOTO_FIXTURE));
+
+    const item = warmPage.locator("ul li").filter({ hasText: "dropped.jpg" });
+    await expect(item).toBeVisible({ timeout: MODEL_TIMEOUT });
+    expect(apiRequests).toEqual([]);
   });
 
   test("both file inputs stay disabled while a photo is processing", async () => {

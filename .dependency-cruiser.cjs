@@ -113,7 +113,7 @@ module.exports = {
       to: {
         path: "^src/lib/",
         pathNot:
-          "^src/lib/(ui|components/(RunCounts|AuthForm|AccountPanel|ReviewRow|CategoriesField)[.]svelte|categories/(store|profiles)[.]ts|sorter/controller|sync/controller|sync/types|review/(types|cluster))(/|$)|^src/lib/app/(context|copy)[.]ts$",
+          "^src/lib/(ui|components/(RunCounts|AuthForm|AccountPanel|ReviewRow|CategoriesField)[.]svelte|categories/(store|profiles)[.]ts|sorter/controller|sync/controller|sync/types|review/(types|cluster))(/|$)|^src/lib/app/(context|copy|drop)[.]ts$",
       },
     },
     {

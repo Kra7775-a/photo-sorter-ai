@@ -18,13 +18,20 @@ import {
   type AppControllerDeps,
 } from "./types";
 
+const LABELS_STORAGE_KEY = "photo-sorter-labels";
+const sanitizeLabels = (text: string): string[] =>
+  [...new Set(text.split("\n").map((line) => line.trim()))].filter(Boolean);
+const readStoredLabels = (storage: AppControllerDeps["storage"]): string[] => {
+  const labels = sanitizeLabels(storage.getItem(LABELS_STORAGE_KEY) ?? "");
+  return labels.length > 0 ? labels : DEFAULT_LABELS;
+};
 /**
  * Owns every piece of app state and every side effect. The component only
  * renders snapshots and forwards events, so all of this is testable without
  * a DOM, a worker or a network.
  */
 export function createAppController(deps: AppControllerDeps): AppController {
-  let labelsText = DEFAULT_LABELS.join("\n");
+  let labelsText = readStoredLabels(deps.storage).join("\n");
   let sorterSnapshot = emptySorterSnapshot();
   const account: AppAccountSnapshot = { email: null, syncEnabled: false, busy: false, error: null };
   let syncNotice: string | null = null;
@@ -58,16 +65,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
       insights,
     });
   }
-  function labels(): string[] {
-    return Array.from(
-      new Set(
-        labelsText
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean),
-      ),
-    );
-  }
+  const labels = (): string[] => sanitizeLabels(labelsText);
   const engine = deps.createEngine({ onProgress: (next) => progressSink?.(next) });
   const sorter = createSorterController({
     prepare: () => engine.prepare(),
@@ -156,6 +154,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
           return;
         }
         labelsText = settings.labels.join("\n");
+        deps.storage.setItem(LABELS_STORAGE_KEY, labelsText);
         emit();
       },
       onUnauthorized: () => {
@@ -228,12 +227,14 @@ export function createAppController(deps: AppControllerDeps): AppController {
   }
   function updateLabels(next: string): void {
     if (next === labelsText) {
+      deps.storage.setItem(LABELS_STORAGE_KEY, next);
       // CategoriesField repeats the value on `change`: that is the settings commit.
       const settings: SyncSettings = { labels: labels(), updatedAt: deps.now() };
       void sync?.updateSettings(settings);
       return;
     }
     labelsText = next;
+    deps.storage.setItem(LABELS_STORAGE_KEY, next);
     emit();
   }
   async function deleteRun(run: SyncRun): Promise<void> {

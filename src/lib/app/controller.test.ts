@@ -6,6 +6,7 @@ import type { SyncController, SyncControllerDeps } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun } from "../sync/types";
 import { createAppController } from "./controller";
+import { DEFAULT_LABELS } from "./types";
 import type { AppControllerDeps, AppSnapshot, AuthClientLike } from "./types";
 
 const CLOCK = 1_700_000_000_000;
@@ -25,11 +26,12 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-function harness(initial: { storedPref?: boolean; cookie?: string } = {}) {
+function harness(initial: { storedPref?: boolean; storedLabels?: string; cookie?: string } = {}) {
   const values = new Map<string, string>();
   if (initial.storedPref === true) {
     values.set("photo-sorter-sync-enabled", "true");
   }
+  values.set("photo-sorter-labels", initial.storedLabels ?? "");
   let cookie = initial.cookie ?? "";
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
@@ -299,6 +301,21 @@ describe("createAppController", () => {
       labels: ["people", "food"],
       updatedAt: CLOCK,
     });
+  });
+  test("keeps stored labels across startup, edits and sync settings", async () => {
+    for (const stored of ["people\n nature \npeople\n\n", "", "  \n \n\n"]) {
+      const restored = harness({ storedLabels: stored });
+      await restored.app.start();
+      const expected = stored.trim() === "" ? DEFAULT_LABELS.join("\n") : "people\nnature";
+      expect(restored.last().labelsText).toBe(expected);
+    }
+    const h = harness();
+    await h.app.start();
+    h.app.updateLabels("a\nb");
+    expect(h.values.get("photo-sorter-labels")).toBe("a\nb");
+    h.syncDeps()?.onSettings({ labels: ["x", "y"], updatedAt: 7 });
+    expect(h.last().labelsText).toBe("x\ny");
+    expect(h.values.get("photo-sorter-labels")).toBe("x\ny");
   });
   test("handleArchive records the sorter run and ignores a null run", async () => {
     const h = harness();
