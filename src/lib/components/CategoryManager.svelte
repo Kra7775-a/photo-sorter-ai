@@ -2,13 +2,24 @@
   import { onMount } from "svelte";
 
   import { getAppContext } from "../app/context";
-  import { PHOTO_ARCHIVE_PROFILE, profilesForPreset } from "../categories/profiles";
+  import {
+    loadPresets,
+    removePreset,
+    saveNamedPreset,
+    writePresets,
+    type SavedPreset,
+  } from "../categories/presets";
+  import {
+    PHOTO_ARCHIVE_PROFILE,
+    profilesForPreset,
+    type CategoryProfileSet,
+  } from "../categories/profiles";
   import { openCategoryStore } from "../categories/store";
   import type { CategoryProfile, CategoryStore } from "../categories/types";
   import Button from "../ui/Button.svelte";
   import Dialog from "../ui/Dialog.svelte";
   import Icon from "../ui/Icon.svelte";
-  import { textFieldVariants } from "../ui/TextField.svelte";
+  import TextField, { textFieldVariants } from "../ui/TextField.svelte";
   import CategoriesField from "./CategoriesField.svelte";
 
   type Props = {
@@ -31,6 +42,14 @@
   let store: CategoryStore | null = null;
   let error = $state<string | null>(null);
   let confirmPreset = $state(false);
+  let presets = $state<SavedPreset[]>([]);
+  let saveDialogOpen = $state(false);
+  let presetName = $state("");
+  let presetError = $state<string | null>(null);
+  let applyDialogOpen = $state(false);
+  let applyTarget = $state<SavedPreset | null>(null);
+  let deleteDialogOpen = $state(false);
+  let deleteTarget = $state<SavedPreset | null>(null);
   let disposed = false;
 
   const parseLabels = (text: string): string[] =>
@@ -56,6 +75,7 @@
   }
 
   onMount(() => {
+    presets = loadPresets(localStorage);
     void openCategoryStore()
       .then(async (opened) => {
         if (disposed) {
@@ -161,24 +181,71 @@
     app.updateLabels(next);
   }
 
-  /** Overwrites labels and hints from the preset; learned examples for kept labels stay. */
-  async function applyPreset(): Promise<void> {
+  /** Overwrites labels and hints from a set; learned examples for kept labels stay. */
+  async function writePresetSet(set: CategoryProfileSet, close: () => void): Promise<void> {
     if (store === null) {
       return;
     }
     try {
       const profiles = await store.all();
-      const next = profilesForPreset(PHOTO_ARCHIVE_PROFILE, profiles, Date.now());
+      const next = profilesForPreset(set, profiles, Date.now());
       for (const profile of next) {
         await store.put(profile);
       }
       const byLabel = new Map(next.map((profile) => [profile.label, profile]));
-      rows = PHOTO_ARCHIVE_PROFILE.labels.map((label) => makeRow(label, byLabel.get(label)));
-      app.updateLabels(PHOTO_ARCHIVE_PROFILE.labels.join("\n"));
-      confirmPreset = false;
+      rows = set.labels.map((label) => makeRow(label, byLabel.get(label)));
+      app.updateLabels(set.labels.join("\n"));
+      close();
     } catch (error_) {
       setError(error_);
     }
+  }
+
+  /** The built-in photo-archive preset uses the same path as saved presets. */
+  async function applyPreset(): Promise<void> {
+    await writePresetSet(PHOTO_ARCHIVE_PROFILE, () => (confirmPreset = false));
+  }
+
+  function openSaveDialog(): void {
+    presetName = "";
+    presetError = null;
+    saveDialogOpen = true;
+  }
+
+  /** Saves the current rows locally; a rejected name keeps the dialog open. */
+  function savePreset(): void {
+    const result = saveNamedPreset(
+      presets,
+      presetName,
+      rows.map((row) => row.label),
+      rows.map((row) => row.hint),
+      crypto.randomUUID(),
+    );
+    if (result.error) {
+      presetError = result.error;
+      return;
+    }
+
+    writePresets(localStorage, result.presets);
+    presets = result.presets;
+    presetName = "";
+    presetError = null;
+    saveDialogOpen = false;
+  }
+
+  async function applySavedPreset(preset: SavedPreset): Promise<void> {
+    await writePresetSet(
+      { labels: preset.labels, hints: preset.hints },
+      () => (applyDialogOpen = false),
+    );
+  }
+
+  /** Removes only the saved preset; profiles and corrections stay untouched. */
+  function deleteSavedPreset(preset: SavedPreset): void {
+    const next = removePreset(presets, preset.id);
+    writePresets(localStorage, next);
+    presets = next;
+    deleteDialogOpen = false;
   }
 </script>
 
@@ -189,10 +256,43 @@
       <Button size="sm" variant="soft" onclick={() => (confirmPreset = true)}
         >Use photo-archive preset</Button
       >
+      <Button size="sm" variant="soft" onclick={openSaveDialog}>Save current as preset</Button>
       <Button size="sm" onclick={addCategory}>+ Add category</Button>
     </div>
   </div>
   <p class="text-xs text-ink-muted">Hints and examples stay on this device.</p>
+
+  {#if presets.length > 0}
+    <div class="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+      <span class="text-xs text-ink-muted">Saved presets:</span>
+      {#each presets as preset (preset.id)}
+        <div class="inline-flex items-center gap-1 rounded-md border border-line bg-panel p-1">
+          <Button
+            size="sm"
+            variant="soft"
+            class="pointer-coarse:min-w-11"
+            ariaLabel={`Apply preset ${preset.name}`}
+            onclick={() => {
+              applyTarget = preset;
+              applyDialogOpen = true;
+            }}>{preset.name}</Button
+          >
+          <Button
+            bare
+            size="sm"
+            class="size-8 rounded text-ink-muted hover:bg-danger-soft hover:text-danger pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            ariaLabel={`Delete preset ${preset.name}`}
+            onclick={() => {
+              deleteTarget = preset;
+              deleteDialogOpen = true;
+            }}
+          >
+            <Icon name="trash" size={16} />
+          </Button>
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   <Dialog bind:open={confirmPreset} size="sm">
     {#snippet title()}Replace categories?{/snippet}
@@ -204,6 +304,61 @@
       >Cancel</Button
     >
     <Button size="sm" tone="danger" onclick={() => void applyPreset()}>Confirm</Button>
+  </Dialog>
+
+  <Dialog bind:open={saveDialogOpen} size="sm">
+    {#snippet title()}Save current as preset{/snippet}
+    {#snippet description()}
+      Stores the current labels and hints on this device under a name.
+    {/snippet}
+    <TextField
+      label="Preset name"
+      bind:value={presetName}
+      error={presetError ?? undefined}
+      placeholder="e.g. Documents"
+    />
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <Button size="sm" onclick={savePreset}>Save</Button>
+      <Button size="sm" variant="soft" onclick={() => (saveDialogOpen = false)}>Cancel</Button>
+    </div>
+  </Dialog>
+
+  <Dialog bind:open={applyDialogOpen} size="sm">
+    {#snippet title()}Apply preset {applyTarget?.name}?{/snippet}
+    {#snippet description()}
+      Replaces the labels and hints with this preset. Learned examples for labels that remain are
+      kept.
+    {/snippet}
+    <Button size="sm" variant="soft" class="mr-2" onclick={() => (applyDialogOpen = false)}
+      >Cancel</Button
+    >
+    <Button
+      size="sm"
+      onclick={() => {
+        if (applyTarget !== null) {
+          void applySavedPreset(applyTarget);
+        }
+      }}>Confirm</Button
+    >
+  </Dialog>
+
+  <Dialog bind:open={deleteDialogOpen} size="sm">
+    {#snippet title()}Delete preset {deleteTarget?.name}?{/snippet}
+    {#snippet description()}
+      Removes the saved preset only. Category hints, examples and corrections stay on this device.
+    {/snippet}
+    <Button size="sm" variant="soft" class="mr-2" onclick={() => (deleteDialogOpen = false)}
+      >Cancel</Button
+    >
+    <Button
+      size="sm"
+      tone="danger"
+      onclick={() => {
+        if (deleteTarget !== null) {
+          deleteSavedPreset(deleteTarget);
+        }
+      }}>Confirm</Button
+    >
   </Dialog>
 
   {#each rows as row (row.key)}
