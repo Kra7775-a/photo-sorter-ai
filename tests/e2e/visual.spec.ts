@@ -40,3 +40,27 @@ test.describe("landing page visuals", () => {
     });
   }
 });
+
+// The local library has its own empty state; no /api request is involved.
+test.describe("library page visuals", () => {
+  for (const variant of variants) {
+    test(variant.label, async ({ page }) => {
+      const apiRequests: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith("/api/")) {
+          apiRequests.push(request.url());
+        }
+      });
+      await page.emulateMedia({ colorScheme: variant.colorScheme });
+      await page.goto("/library");
+      await expect(page.getByRole("heading", { name: "Search your photo library" })).toBeVisible();
+      await expect(page.getByText("No indexed photos yet.", { exact: false })).toBeVisible();
+      expect(apiRequests).toEqual([]);
+
+      await expect(page.locator("main")).toHaveScreenshot(
+        `library-${variant.label.replace(" ", "-")}.png`,
+        SCREENSHOT_OPTIONS,
+      );
+    });
+  }
+});

@@ -1,15 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import {
-  BlobReader,
-  BlobWriter,
-  TextReader,
-  TextWriter,
-  ZipReader,
-  ZipWriter,
-  type Entry,
-} from "@zip.js/zip.js";
-
 import type { Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import { parseBatchSize } from "./batch-size";
@@ -22,73 +12,17 @@ import {
   type ClassifyBatch,
   type ZipApi,
 } from "./sort";
+import {
+  closeReaders,
+  corruptData,
+  makeArchive,
+  orderedEntryNames,
+  readArchive,
+  readText,
+  rejectionMessage,
+} from "./sort-test-helpers";
 
-const readers: ZipReader<Blob>[] = [];
-
-afterEach(async () => {
-  for (const reader of readers.splice(0)) {
-    await reader.close();
-  }
-});
-
-async function makeArchive(files: Array<{ name: string; data: string }>): Promise<File> {
-  const writer = new ZipWriter<Blob>(new BlobWriter("application/zip"), { useWebWorkers: false });
-
-  for (const file of files) {
-    await writer.add(file.name, new TextReader(file.data), { level: 0, useWebWorkers: false });
-  }
-
-  const blob = await writer.close();
-
-  return new File([blob], "photos.zip", { type: "application/zip" });
-}
-
-/** Flips one byte inside a stored entry so its CRC no longer matches. */
-async function corruptData(file: File, needle: string): Promise<File> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const marker = new TextEncoder().encode(needle);
-  const at = bytes.findIndex((_, index) =>
-    marker.every((value, offset) => bytes[index + offset] === value),
-  );
-
-  if (at === -1) {
-    throw new Error(`Marker ${needle} not found`);
-  }
-
-  bytes[at] ^= 0xff;
-
-  return new File([bytes], file.name, { type: file.type });
-}
-
-async function readArchive(blob: Blob): Promise<{ entries: Entry[]; names: string[] }> {
-  const reader = new ZipReader(new BlobReader(blob), { useWebWorkers: false });
-
-  readers.push(reader);
-
-  const entries = await reader.getEntries();
-
-  return { entries, names: entries.map((entry) => entry.filename).sort() };
-}
-
-async function orderedEntryNames(blob: Blob): Promise<string[]> {
-  const reader = new ZipReader(new BlobReader(blob), { useWebWorkers: false });
-
-  readers.push(reader);
-
-  const entries = await reader.getEntries();
-
-  return entries.map((entry) => entry.filename);
-}
-
-async function readText(entries: Entry[], name: string): Promise<string> {
-  const entry = entries.find((candidate) => candidate.filename === name);
-
-  if (!entry || entry.directory) {
-    throw new Error(`File entry ${name} not found`);
-  }
-
-  return entry.getData(new TextWriter());
-}
+afterEach(closeReaders);
 
 /** Confident stub with a clear runner-up so the decision stays out of review. */
 const scoresFor = (label: string, score: number): Score[] => [
@@ -114,16 +48,6 @@ const NARROW_SCORES: Score[] = [
   { label: "buildings", score: 0.9011 },
   { label: "graphics", score: 0.88 },
 ];
-
-async function rejectionMessage(promise: Promise<unknown>): Promise<string> {
-  try {
-    await promise;
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-
-  throw new Error("Expected the promise to reject");
-}
 
 describe("parseBatchSize", () => {
   test("falls back to 8 when no value is provided", () => {
@@ -248,6 +172,22 @@ describe("sortArchive", () => {
     expect(emitted.map(({ row }) => row.status)).toEqual(["sorted", "skipped", "error"]);
     expect(await emitted[0].image?.text()).toBe("valid");
     expect(emitted.slice(1).map(({ image }) => image)).toEqual([undefined, undefined]);
+  });
+
+  test("passes the classified embedding to onResult and omits it for failures", async () => {
+    const pristine = await makeArchive([
+      { name: "a/valid.jpg", data: "valid" },
+      { name: "a/notes.txt", data: "ignore" },
+      { name: "a/bad.jpg", data: "corrupt-me" },
+    ]);
+    const input = await corruptData(pristine, "corrupt-me");
+    const embeddings: Array<readonly number[] | undefined> = [];
+
+    await sortArchive(input, ["people"], async () => withEmbedding(scoresFor("people", 0.9)), {
+      onResult: (_row, _image, embedding) => embeddings.push(embedding),
+    });
+
+    expect(embeddings).toEqual([[1, 0], undefined, undefined]);
   });
 
   test("writes the report even when the archive has no images", async () => {

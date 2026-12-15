@@ -2,7 +2,7 @@
   import Icon from "../ui/Icon.svelte";
 
   const linkClass =
-    "rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
+    "inline-flex min-h-11 items-center rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
   const ctaClass =
     "inline-flex h-10 items-center rounded-md bg-accent px-4 font-medium text-on-accent outline-none hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas pointer-coarse:min-h-11";
 </script>
@@ -21,6 +21,7 @@
     </a>
     <div class="flex flex-wrap items-center gap-4 text-sm">
       <a href="/#how" class={linkClass}>How it works</a>
+      <a href="/library" class={linkClass}>Library</a>
       <a href="/privacy" class={linkClass}>Privacy</a>
       <a href="/help" class={linkClass}>Help</a>
       <a href="/sign-in" class={linkClass}>Sign in</a>

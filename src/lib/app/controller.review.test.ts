@@ -120,6 +120,7 @@ function harness(
       classify: async () => ({ scores: [], ms: 1, embedding: [1, 0] }),
       classifyBatch: async () => [],
       prepare: async () => undefined,
+      embedText: async () => [1, 0],
       dispose: () => undefined,
     };
   });

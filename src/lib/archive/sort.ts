@@ -42,7 +42,7 @@ export type ArchiveProgress = {
 
 export type SortArchiveOptions = {
   onProgress?: (progress: ArchiveProgress) => void;
-  onResult?: (row: ReportRow, image?: Blob) => void;
+  onResult?: (row: ReportRow, image?: Blob, embedding?: readonly number[]) => void;
   onReview?: (item: ReviewDraft) => void;
   hints?: readonly string[];
 };
@@ -161,7 +161,7 @@ export async function sortArchive(
         error: "",
       };
       report.push(row);
-      options.onResult?.(row, item.image);
+      options.onResult?.(row, item.image, result.embedding);
       done += 1;
       options.onProgress?.({ done, total, current: item.source });
       if (review) {

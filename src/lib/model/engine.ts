@@ -8,15 +8,21 @@ export type Engine = {
     labels: string[],
     hints?: readonly string[],
   ) => Promise<ClassifyResult[]>;
+  /** Optional so existing test doubles stay valid; `createEngine()` always provides it. */
+  embedText?: (text: string) => Promise<number[]>;
   dispose: () => void;
 };
+
+/** The concrete engine returned by `createEngine()`. */
+export type TextQueryEngine = Engine & { embedText: (text: string) => Promise<number[]> };
 
 type PendingRequest<T> = { reject: (reason: Error) => void; resolve: (result: T) => void };
 
 type Pending =
   | (PendingRequest<void> & { kind: "prepare" })
   | (PendingRequest<ClassifyResult> & { kind: "classify" })
-  | (PendingRequest<ClassifyResult[]> & { kind: "batch" });
+  | (PendingRequest<ClassifyResult[]> & { kind: "batch" })
+  | (PendingRequest<number[]> & { kind: "query" });
 
 export type EngineOptions = {
   onProgress?: (progress: LoadProgress) => void;
@@ -26,7 +32,7 @@ export type EngineOptions = {
  * The worker owns the model, so the main bundle never sees transformers.js.
  * Requests are matched by id; progress events are global to the download.
  */
-export function createEngine(options: EngineOptions = {}): Engine {
+export function createEngine(options: EngineOptions = {}): TextQueryEngine {
   const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   const pending = new Map<string, Pending>();
   let counter = 0;
@@ -82,6 +88,15 @@ export function createEngine(options: EngineOptions = {}): Engine {
       if (entry.kind === "batch") {
         pending.delete(message.id);
         entry.resolve(message.results);
+      }
+
+      return;
+    }
+
+    if (message.type === "query-vector") {
+      if (entry.kind === "query") {
+        pending.delete(message.id);
+        entry.resolve(message.embedding);
       }
 
       return;
@@ -166,6 +181,22 @@ export function createEngine(options: EngineOptions = {}): Engine {
           labels,
           ...(hints && hints.length > 0 ? { hints: [...hints] } : {}),
         };
+
+        worker.postMessage(request);
+      });
+    },
+    embedText(text) {
+      if (disposed) {
+        return Promise.reject(new Error("AI engine is disposed"));
+      }
+
+      counter += 1;
+      const id = `req-${counter}`;
+
+      return new Promise<number[]>((resolve, reject) => {
+        pending.set(id, { kind: "query", reject, resolve });
+
+        const request: WorkerRequest = { type: "query", id, text };
 
         worker.postMessage(request);
       });

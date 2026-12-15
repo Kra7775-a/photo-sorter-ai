@@ -1,11 +1,12 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 export const DB_NAME = "photo-sorter-sync";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 /**
- * Creates the full v3 schema regardless of which slice opens the database first.
- * Every store is guarded so repeated opens from different slices stay idempotent.
+ * Creates the full v4 schema regardless of which slice opens the database first.
+ * Every store is guarded so repeated opens from different slices stay idempotent
+ * and a v3 database upgrades without losing existing data.
  */
 function upgradeSchema(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains("runs")) {
@@ -30,6 +31,10 @@ function upgradeSchema(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains("corrections")) {
     const corrections = database.createObjectStore("corrections", { keyPath: "id" });
     corrections.createIndex("byRun", "runId");
+  }
+  if (!database.objectStoreNames.contains("photoIndex")) {
+    const photoIndex = database.createObjectStore("photoIndex", { keyPath: "id" });
+    photoIndex.createIndex("byRun", "runId");
   }
 }
 

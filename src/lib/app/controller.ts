@@ -1,5 +1,7 @@
 import { loadHints } from "../categories/hints";
 import { loadInsights, type CorrectionInsight } from "../categories/insights";
+import { createIndexedSortWriter } from "../library/indexer";
+import { putIndexedPhotos } from "../library/store";
 import type { LoadProgress } from "../model/protocol";
 import { createReviewCapture, type ReviewCapture } from "../review/capture";
 import type { ReviewStore } from "../review/store";
@@ -8,6 +10,7 @@ import type { RunStatus, SyncController } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun, SyncSettings } from "../sync/types";
 import { createAuthFlow } from "./auth";
+import { createLibraryQueries } from "./library";
 import {
   DEFAULT_LABELS,
   SYNC_PREF_KEY,
@@ -46,6 +49,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   let reviewStore: ReviewStore | null = null;
   let capture: ReviewCapture | null = null;
   let archiveBlob: Blob | null = null;
+  let currentRunId = "";
   const lifecycle = { stopped: false, disposed: false };
   // stop() can run while start() awaits openStore(); the helper keeps the
   // check live so late continuations are ignored.
@@ -67,22 +71,20 @@ export function createAppController(deps: AppControllerDeps): AppController {
   }
   const labels = (): string[] => sanitizeLabels(labelsText);
   const engine = deps.createEngine({ onProgress: (next) => progressSink?.(next) });
+  const archiveWriter = createIndexedSortWriter({
+    sort: deps.sortArchive,
+    runId: () => currentRunId,
+    now: deps.now,
+    put: deps.putIndexedPhotos ?? putIndexedPhotos,
+    onArchive: (blob) => {
+      archiveBlob = blob;
+    },
+  });
   const sorter = createSorterController({
     prepare: () => engine.prepare(),
     classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints),
     classifyBatch: (images, labels, hints) => engine.classifyBatch(images, labels, hints),
-    // The real sortArchive takes a 4th options object, not a bare callback.
-    sortArchive: async (file, labels, classify, onProgress, cb, onReview, hints, onResult) => {
-      const result = await deps.sortArchive(
-        file,
-        labels,
-        classify,
-        { onProgress, onResult, onReview, hints },
-        cb,
-      );
-      archiveBlob = result.blob;
-      return result;
-    },
+    sortArchive: archiveWriter.sort,
     createUrl: deps.createUrl,
     revokeUrl: deps.revokeUrl,
     now: deps.now,
@@ -167,7 +169,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
         void sync?.stop();
       },
     });
-
     account.syncEnabled = deps.storage.getItem(SYNC_PREF_KEY) === "true";
     emit();
     await sync.load();
@@ -186,7 +187,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
         }
         account.email = session.email;
         emit();
-
         if (account.email !== null) {
           await sync.queueAll();
           await sync.sync();
@@ -257,7 +257,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   async function handleArchive(file: File): Promise<void> {
     recordError = null;
     emit();
-    const runId = deps.uuid();
+    const runId = (currentRunId = deps.uuid());
     const hints = await loadHints(deps.openCategoryStore, labels());
     const run = await sorter.sortArchiveFile(file, labels(), runId, capture?.onReview, hints);
     if (run === null) {
@@ -295,5 +295,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
     deleteRun,
     loadDetails,
     refreshInsights,
+    ...createLibraryQueries((text) => engine.embedText(text)),
   };
 }

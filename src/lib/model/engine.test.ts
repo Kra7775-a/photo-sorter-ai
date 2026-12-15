@@ -5,6 +5,7 @@ import type {
   BatchResult,
   ClassifyResponse,
   LoadProgress,
+  QueryVectorResponse,
   ReadyResponse,
   WorkerRequest,
   WorkerResponse,
@@ -15,6 +16,7 @@ const IMAGE = new Blob(["not a real image"], { type: "image/jpeg" });
 const LABELS = ["cat", "dog"];
 const HINTS = ["a furry pet", "a canine companion"];
 const EMBEDDING = [1, 0];
+const QUERY_EMBEDDING = [0.6, 0.8];
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -181,6 +183,115 @@ describe("createEngine", () => {
     worker.emit({ type: "error", id, message: "download failed" });
 
     expect(await pending).toBe("download failed");
+  });
+
+  describe("embedText", () => {
+    test("posts a query and resolves on query-vector with the same id", async () => {
+      const engine = createEngine();
+      const worker = latestWorker();
+      const pending = engine.embedText("sunset over the sea");
+      const request = worker.posted[0];
+
+      expect(request).toEqual({ type: "query", id: "req-1", text: "sunset over the sea" });
+
+      let settled = false;
+      void pending.then(() => {
+        settled = true;
+      });
+
+      worker.emit({ type: "query-vector", id: "stray", embedding: [0, 1] });
+      await Bun.sleep(0);
+      expect(settled).toBe(false);
+
+      const response: QueryVectorResponse = {
+        type: "query-vector",
+        id: request.id,
+        embedding: QUERY_EMBEDDING,
+      };
+
+      worker.emit(response);
+      expect(await pending).toEqual(QUERY_EMBEDDING);
+    });
+
+    test("rejects on an error response with its id", async () => {
+      const engine = createEngine();
+      const worker = latestWorker();
+      const pending = rejectionMessage(engine.embedText("a dog"));
+      const id = worker.posted[0].id;
+
+      worker.emit({ type: "error", id: "stray", message: "other failure" });
+      worker.emit({ type: "error", id, message: "text tower failed" });
+
+      expect(await pending).toBe("text tower failed");
+    });
+
+    test("shares the id counter with classify", async () => {
+      const engine = createEngine();
+      const worker = latestWorker();
+      const classified = engine.classify(IMAGE, LABELS);
+      const query = engine.embedText("a cat");
+
+      expect(worker.posted.map((entry) => entry.type)).toEqual(["classify", "query"]);
+      expect(worker.posted[1].id).toBe("req-2");
+
+      worker.emit({ type: "query-vector", id: worker.posted[1].id, embedding: QUERY_EMBEDDING });
+      worker.emit({
+        type: "result",
+        id: worker.posted[0].id,
+        scores: [],
+        ms: 1,
+        embedding: EMBEDDING,
+      });
+
+      expect(await query).toEqual(QUERY_EMBEDDING);
+      expect(await classified).toMatchObject({ ms: 1 });
+    });
+
+    test("wrong-kind responses leave unrelated requests pending", async () => {
+      const engine = createEngine();
+      const worker = latestWorker();
+      const classified = engine.classify(IMAGE, LABELS);
+      const query = engine.embedText("a cat");
+      const classifyId = worker.posted[0].id;
+      const queryId = worker.posted[1].id;
+
+      worker.emit({ type: "query-vector", id: classifyId, embedding: QUERY_EMBEDDING });
+      worker.emit({ type: "result", id: queryId, scores: [], ms: 1, embedding: EMBEDDING });
+
+      let querySettled = false;
+      let classifySettled = false;
+      void query.then(() => {
+        querySettled = true;
+      });
+      void classified.then(() => {
+        classifySettled = true;
+      });
+      await Bun.sleep(0);
+      expect(querySettled).toBe(false);
+      expect(classifySettled).toBe(false);
+
+      worker.emit({ type: "query-vector", id: queryId, embedding: QUERY_EMBEDDING });
+      worker.emit({
+        type: "result",
+        id: classifyId,
+        scores: [],
+        ms: 1,
+        embedding: EMBEDDING,
+      });
+
+      expect(await query).toEqual(QUERY_EMBEDDING);
+      expect(await classified).toMatchObject({ ms: 1 });
+    });
+
+    test("rejects after dispose without posting", async () => {
+      const engine = createEngine();
+      const worker = latestWorker();
+
+      engine.dispose();
+
+      expect(await rejectionMessage(engine.embedText("a cat"))).toBe("AI engine is disposed");
+      expect(worker.posted).toEqual([]);
+    });
   });
 
   test("prepare rejects after dispose without posting", async () => {

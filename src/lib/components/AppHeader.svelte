@@ -11,7 +11,7 @@
   let account = $derived(view.account);
 
   const linkClass =
-    "rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
+    "inline-flex min-h-11 items-center rounded text-ink outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus";
   const guestClass =
     "inline-flex h-10 items-center rounded-md border border-accent-line px-4 text-sm font-medium text-accent outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11";
 
@@ -31,6 +31,9 @@
     </a>
     <nav class="flex flex-wrap items-center gap-4 text-sm" aria-label="App navigation">
       <a href="/app" class={linkClass} aria-current={onSorter ? "page" : undefined}>Sorter</a>
+      <a href="/library" class={linkClass} aria-current={path === "/library" ? "page" : undefined}
+        >Library</a
+      >
       {#if view.reviewPending > 0}
         <a href="/review" class={linkClass} aria-current={path === "/review" ? "page" : undefined}
           >Review</a

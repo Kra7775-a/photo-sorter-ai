@@ -1,5 +1,6 @@
 Aceternity
 evenodd
+EXIF
 Geifman
 MobileCLIP
 ONNX
@@ -24,6 +25,7 @@ ensembling
 elysiajs
 fphoto
 Fraunces
+geolocation
 gitleaks
 huggingface
 hypot

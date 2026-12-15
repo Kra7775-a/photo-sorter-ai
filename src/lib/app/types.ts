@@ -1,6 +1,8 @@
 import type { sortArchive } from "../archive/sort";
 import type { CorrectionInsight } from "../categories/insights";
 import type { openCategoryStore } from "../categories/store";
+import type { putIndexedPhotos } from "../library/store";
+import type { IndexedPhoto } from "../library/types";
 import type { createEngine } from "../model/engine";
 import type { openReviewStore } from "../review/store";
 import type { SorterSnapshot } from "../sorter/controller";
@@ -68,6 +70,7 @@ export type AppControllerDeps = {
   syncClient: SyncClient;
   createEngine: typeof createEngine;
   sortArchive: typeof sortArchive;
+  putIndexedPhotos?: typeof putIndexedPhotos;
   createUrl: (blob: Blob) => string;
   revokeUrl: (url: string) => void;
   now: () => number;
@@ -98,6 +101,9 @@ export type AppController = {
   deleteRun(run: SyncRun): Promise<void>;
   loadDetails(run: SyncRun): Promise<void>;
   refreshInsights(): Promise<void>;
+  loadLibrary(): Promise<IndexedPhoto[]>;
+  searchLibrary(query: string): Promise<IndexedPhoto[]>;
+  findSimilarPhotos(id: string): Promise<IndexedPhoto[]>;
 };
 
 export function emptySorterSnapshot(): SorterSnapshot {

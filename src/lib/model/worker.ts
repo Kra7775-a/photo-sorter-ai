@@ -146,6 +146,15 @@ async function embedLabels(
   return embeddings;
 }
 
+/** Reuses the cached text tower; query embeddings are not cached to avoid unbounded growth. */
+async function embedQuery(query: string): Promise<number[]> {
+  const { text, tokenizer } = await load();
+  const inputs = tokenizer([query], { padding: "max_length", truncation: true });
+  const { text_embeds } = await text(inputs);
+
+  return averageLabelEmbeddings(text_embeds.tolist(), [1])[0] ?? [];
+}
+
 async function classify(
   image: Blob,
   labels: readonly string[],
@@ -223,6 +232,13 @@ async function handle(request: WorkerRequest): Promise<void> {
       const results = await classifyBatch(request.images, request.labels, request.hints);
 
       workerScope.postMessage({ type: "batch-result", id: request.id, results });
+      return;
+    }
+
+    if (request.type === "query") {
+      const embedding = await embedQuery(request.text);
+
+      workerScope.postMessage({ type: "query-vector", id: request.id, embedding });
       return;
     }
 

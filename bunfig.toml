@@ -11,6 +11,9 @@ coverageReporter = ["text", "lcov"]
 coverageDir = "coverage"
 coveragePathIgnorePatterns = [
   "src/lib/model/worker.ts",
+  "src/lib/app/controller.test-helpers.ts",
+  "src/lib/archive/sort-test-helpers.ts",
+  "src/lib/sorter/live-rows-fixture.ts",
   "server/main.ts",
   "svelte-loader.ts",
   "vite.config.ts",

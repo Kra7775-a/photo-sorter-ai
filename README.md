@@ -52,13 +52,14 @@ SvelteKit owns routing and layouts; the app is a client-only SPA (`ssr = false`,
 | `/sign-in` | Sign in   | Sign in / sign up, "Continue as guest" → `/app`                 |
 | `/app`     | Sorter    | Guest-first photo/ZIP sorting, history and the account chip     |
 | `/review`  | Review    | Local review queue: assign categories and rebuild the ZIP       |
+| `/library` | Library   | Offline semantic search over locally indexed photos             |
 | `/help`    | Help      | Categories, ZIP contract, first run and offline use             |
 | `/privacy` | Privacy   | The shared privacy statement                                    |
 | `/about`   | About     | Project, stack and model limitations                            |
 
 Guests can open `/app` directly and sort without an account: sync stays off and no
 `/api` request is made unless the readable `photo-sorter-session=1` hint cookie
-exists. `/review` is guest-accessible too and never calls `/api`. An account exists
+exists. `/review` and `/library` are guest-accessible too and never call `/api`. An account exists
 only for opt-in metadata sync. A returning user on
 `/sign-in` redirects to `/app`. One `AppController` lives in
 `src/routes/+layout.svelte` for the whole SPA, so the loaded model and local history
@@ -120,8 +121,8 @@ Playwright lives in `tests/e2e/` with fixtures in `tests/fixtures/`; it starts `
 itself. Sorter flows start at `/app`; the review flow goes from `/app` to `/review`,
 and navigation/auth flows also use `/`, `/sign-in`, `/help`, `/privacy` and `/about`.
 Visual baselines capture `main` on
-`/app` (the sorter empty state) and on `/` (the landing page) in the dark desktop,
-light desktop and dark mobile variants. First run after cloning:
+`/app` (the sorter empty state), `/` (the landing page) and `/library` (the empty
+local library) in the dark desktop, light desktop and dark mobile variants. First run after cloning:
 `bun x playwright install chromium`, then `bun run test:e2e --update-snapshots` to
 create the visual baselines.
 
@@ -207,6 +208,27 @@ rebuild never re-runs the model and never uploads photos. Runs created before `a
 was added cannot be rebuilt; the page shows an explanatory empty state when the stored archive
 is missing.
 
+### Local library
+
+Every sorted or uncertain photo is also added to a local `photoIndex` store with an
+Int8-quantized copy of its embedding (values multiplied by 127) and a best-effort
+128px JPEG thumbnail. Skipped files, errors and photos without an embedding are not
+indexed, and a failed thumbnail never fails the sort. Nothing is uploaded.
+
+`/library` searches that index offline. The text you type is embedded by the same
+MobileCLIP text tower the worker already loaded for sorting — a `query` message
+reuses the cached model instead of loading a second one. Records are ranked by
+cosine similarity over the stored bytes after dividing each by 127, capped at 60 results
+with an offset for pagination. **Find similar** uses a result's stored embedding as
+the query, excludes that photo itself and returns up to 12 similar photos. Ties keep a
+deterministic order. An empty library shows a "Sort a ZIP first" state, and a query
+with no hits shows an explicit no-match state. Thumbnails are object URLs scoped to
+the page and revoked when the results change or the page closes.
+
+The index lives in the same shared IndexedDB database (version 4) as profiles and
+review data; queries and thumbnails stay on the device and a guest visit makes zero
+`/api` requests.
+
 ### Why English labels
 
 MobileCLIP's text encoder is English-only. Russian words produce almost random results
@@ -227,7 +249,7 @@ for photo archives after a **Replace categories?** confirmation. Cancel leaves e
 confirming overwrites every label's hint, keeps learned example counts for labels that remain and
 leaves unused profiles in the local store. Nothing is uploaded or sent to the server.
 
-Profiles live in the shared IndexedDB (version 3) as `{ label, hint, exampleIds, updatedAt }`.
+Profiles live in the shared IndexedDB (version 4) as `{ label, hint, exampleIds, updatedAt }`.
 A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
 base prompts; an empty hint reproduces the old embeddings exactly. Moving an uncertain photo
 from its suggested category to another one in `/review` records a correction and adds its item
@@ -284,9 +306,14 @@ src/
     +layout.ts            SPA mode (ssr = false, prerender = false)
     +layout.svelte        root layout: one AppController, context, PWA registration
     +page.svelte          landing page wrapper
-    sign-in/, app/, review/, help/, privacy/, about/  thin route wrappers
+    sign-in/, app/, review/, library/, help/, privacy/, about/  thin route wrappers
     +error.svelte         not-found page
   lib/pages/              page components rendered by the route wrappers
+  lib/library/
+    search.ts             cosine ranking and "find similar" + tests
+    store.ts, types.ts    photoIndex store (IndexedDB v4) and record shape
+    indexer.ts            captures embeddings/thumbnails while sorting
+    quantize.ts, thumbnail.ts  local embedding and thumbnail helpers + tests
   lib/app/
     controller.ts         auth/sync/labels/ZIP orchestration + tests
   lib/review/
