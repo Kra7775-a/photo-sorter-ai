@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 const PHOTO_FIXTURE = fileURLToPath(new URL("../fixtures/photo.jpg", import.meta.url));
 const MODEL_TIMEOUT = 300_000;
@@ -86,11 +86,12 @@ test.describe("individual photo flow", () => {
     test.setTimeout(MODEL_TIMEOUT);
 
     const apiRequests: string[] = [];
-    warmPage.on("request", (request) => {
+    const trackApiRequests = (request: Request): void => {
       if (new URL(request.url()).pathname.startsWith("/api/")) {
         apiRequests.push(request.url());
       }
-    });
+    };
+    warmPage.on("request", trackApiRequests);
 
     await warmPage.goto("/app");
     await dropPhoto(warmPage, "dropped.jpg", await readFile(PHOTO_FIXTURE));
@@ -98,6 +99,7 @@ test.describe("individual photo flow", () => {
     const item = warmPage.locator("ul li").filter({ hasText: "dropped.jpg" });
     await expect(item).toBeVisible({ timeout: MODEL_TIMEOUT });
     expect(apiRequests).toEqual([]);
+    warmPage.off("request", trackApiRequests);
   });
 
   test("both file inputs stay disabled while a photo is processing", async () => {
@@ -120,27 +122,44 @@ test.describe("individual photo flow", () => {
     await expect(archive).toBeEnabled();
   });
 
-  test("CTA intent prefetches the model and the guest makes no /api requests", async () => {
+  test("CTA intent prefetches the model and the guest makes no /api requests", async ({ page }) => {
     test.setTimeout(MODEL_TIMEOUT);
 
+    // A fresh page matters here: warmPage's context already cached the model,
+    // so its hover could not prove that downloads start only on user intent.
     const apiRequests: string[] = [];
-    warmPage.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/api/")) {
+    const modelRequests: string[] = [];
+    const appOrigin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
+    const trackRequests = (request: Request): void => {
+      const url = new URL(request.url());
+      if (url.origin === appOrigin && url.pathname.startsWith("/api/")) {
         apiRequests.push(request.url());
       }
-    });
+      if (url.hostname.endsWith("huggingface.co")) {
+        modelRequests.push(request.url());
+      }
+    };
+    page.on("request", trackRequests);
 
-    await warmPage.goto("/");
-    const cta = warmPage.getByRole("link", { name: "Try without account" });
+    await page.goto("/");
+    // Plain landing load: no model download and no guest API traffic yet.
+    expect(apiRequests).toEqual([]);
+    expect(modelRequests).toEqual([]);
+
+    const cta = page.getByRole("link", { name: "Try without account" });
+    // RED check: with this hover temporarily removed, the poll below fails with 0 model requests.
     await cta.hover();
+    await expect.poll(() => modelRequests.length, { timeout: 60_000 }).toBeGreaterThan(0);
+
     await cta.click();
-    await expect(warmPage).toHaveURL(/\/app$/);
-    await expect(warmPage.getByText("Model ready — sorting starts immediately")).toBeVisible({
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByText("Model ready — sorting starts immediately")).toBeVisible({
       timeout: MODEL_TIMEOUT,
     });
 
     // Hugging Face model requests are allowed; guest /api requests are not.
     expect(apiRequests).toEqual([]);
+    page.off("request", trackRequests);
   });
 
   test("the landing CTA opens the sorter without an account", async ({ page }) => {

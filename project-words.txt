@@ -71,6 +71,7 @@ undeserializable
 unshifts
 uizze
 vite
+wght
 zip.js
 magick
 colour

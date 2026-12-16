@@ -13,6 +13,12 @@ A browser-based photo sorter that groups photos by category. The model runs loca
 - PWA (`@vite-pwa/sveltekit`): offline shell, installable on a device
 - Bun, oxlint, oxfmt, svelte-check, `bun test`
 
+The two variable Fontsource faces (Fraunces for headings, IBM Plex Sans for body text) are imported
+explicitly from their `wght.css` entrypoints in `src/routes/+layout.svelte`. Each face declares
+several `@font-face` rules with `unicode-range`, so the browser downloads only the subsets whose
+code points actually appear on the page: the multiple `.woff2` files emitted into the build are not
+all network downloads, and no font is fetched from a CDN.
+
 ## Run
 
 ```bash
