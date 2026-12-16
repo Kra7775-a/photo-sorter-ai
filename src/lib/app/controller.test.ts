@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { ReportRow } from "../archive/naming";
 import { BATCH_SIZE } from "../archive/sort";
+import type { IndexedPhoto } from "../library/types";
 import type { SyncStore } from "../sync/store";
 import { CLOCK, deferred, EMAIL, harness, RUN } from "./controller.test-helpers";
 import { DEFAULT_LABELS } from "./types";
@@ -390,7 +391,71 @@ describe("createAppController", () => {
     h.app.updateLabels("cats\n dogs ");
     await h.app.handleFiles([photo]);
 
-    expect(h.classify).toHaveBeenCalledWith(photo, ["cats", "dogs"], undefined);
+    expect(h.classify).toHaveBeenCalledWith(photo, ["cats", "dogs"], undefined, {});
+  });
+
+  test("handleArchive loads prototypes once and passes them to classify and classifyBatch", async () => {
+    const h = harness();
+    const photos: IndexedPhoto[] = ["a", "b", "c"].map((id) => ({
+      id,
+      runId: "previous-run",
+      source: `${id}.jpg`,
+      archivedName: `review/${id}.jpg`,
+      category: "people",
+      status: "sorted",
+      score: 0.5,
+      embedding: Int8Array.from([127, 0]),
+      createdAt: 1,
+    }));
+
+    h.allIndexedPhotos.mockImplementation(async () => photos);
+    h.corrections.mockImplementation(async () =>
+      photos.map((photo) => ({
+        id: `correction-${photo.id}`,
+        runId: "previous-run",
+        source: photo.source,
+        archivedName: photo.archivedName,
+        from: "people",
+        to: "food",
+        at: 1,
+      })),
+    );
+
+    await h.app.start();
+    await h.app.handleArchive(new File(["zip"], "holiday.zip"));
+
+    expect(h.allIndexedPhotos).toHaveBeenCalledTimes(1);
+
+    const image = new Blob(["image"], { type: "image/jpeg" });
+    const classify = h.sortArchive.mock.calls[0][2];
+    const classifyBatch = h.sortArchive.mock.calls[0][4];
+
+    if (classifyBatch === undefined) {
+      throw new Error("sortArchive did not receive the batch classify callback");
+    }
+
+    await classify(image, ["food"], []);
+    await classifyBatch([image], ["food"], []);
+
+    expect(h.classify).toHaveBeenCalledWith(image, ["food"], [], { food: [1, 0] });
+    expect(h.classifyBatch).toHaveBeenCalledWith([image], ["food"], [], { food: [1, 0] });
+  });
+
+  test("a failed index read does not block the sort", async () => {
+    const h = harness();
+    h.allIndexedPhotos.mockImplementation(async () => {
+      throw new Error("index unavailable");
+    });
+
+    await h.app.start();
+    await h.app.handleArchive(new File(["zip"], "holiday.zip"));
+
+    expect(h.sortArchive).toHaveBeenCalledTimes(1);
+
+    const classify = h.sortArchive.mock.calls[0][2];
+    await classify(new Blob(["image"]), ["food"], []);
+
+    expect(h.classify).toHaveBeenCalledWith(expect.any(Blob), ["food"], [], {});
   });
 
   test("deleteRun brackets the call with historyBusy and loadDetails delegates", async () => {

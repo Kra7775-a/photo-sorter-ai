@@ -1,12 +1,24 @@
-import type { ClassifyResult, LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
+import type {
+  ClassifyResult,
+  LoadProgress,
+  Prototypes,
+  WorkerRequest,
+  WorkerResponse,
+} from "./protocol";
 
 export type Engine = {
   prepare: () => Promise<void>;
-  classify: (image: Blob, labels: string[], hints?: readonly string[]) => Promise<ClassifyResult>;
+  classify: (
+    image: Blob,
+    labels: string[],
+    hints?: readonly string[],
+    prototypes?: Prototypes,
+  ) => Promise<ClassifyResult>;
   classifyBatch: (
     images: readonly Blob[],
     labels: string[],
     hints?: readonly string[],
+    prototypes?: Prototypes,
   ) => Promise<ClassifyResult[]>;
   /** Optional so existing test doubles stay valid; `createEngine()` always provides it. */
   embedText?: (text: string) => Promise<number[]>;
@@ -15,6 +27,11 @@ export type Engine = {
 
 /** The concrete engine returned by `createEngine()`. */
 export type TextQueryEngine = Engine & { embedText: (text: string) => Promise<number[]> };
+
+/** Keeps empty prototype sets out of the worker message. */
+function withPrototypes(prototypes: Prototypes | undefined): { prototypes?: Prototypes } {
+  return prototypes && Object.keys(prototypes).length > 0 ? { prototypes: { ...prototypes } } : {};
+}
 
 type PendingRequest<T> = { reject: (reason: Error) => void; resolve: (result: T) => void };
 
@@ -137,7 +154,7 @@ export function createEngine(options: EngineOptions = {}): TextQueryEngine {
         worker.postMessage(request);
       });
     },
-    classify(image, labels, hints) {
+    classify(image, labels, hints, prototypes) {
       if (disposed) {
         return Promise.reject(new Error("AI engine is disposed"));
       }
@@ -154,12 +171,13 @@ export function createEngine(options: EngineOptions = {}): TextQueryEngine {
           image,
           labels,
           ...(hints && hints.length > 0 ? { hints: [...hints] } : {}),
+          ...withPrototypes(prototypes),
         };
 
         worker.postMessage(request);
       });
     },
-    classifyBatch(images, labels, hints) {
+    classifyBatch(images, labels, hints, prototypes) {
       if (disposed) {
         return Promise.reject(new Error("AI engine is disposed"));
       }
@@ -180,6 +198,7 @@ export function createEngine(options: EngineOptions = {}): TextQueryEngine {
           images: [...images],
           labels,
           ...(hints && hints.length > 0 ? { hints: [...hints] } : {}),
+          ...withPrototypes(prototypes),
         };
 
         worker.postMessage(request);

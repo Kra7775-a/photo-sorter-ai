@@ -1,7 +1,7 @@
 import type { sortArchive } from "../archive/sort";
 import type { CorrectionInsight } from "../categories/insights";
 import type { openCategoryStore } from "../categories/store";
-import type { putIndexedPhotos } from "../library/store";
+import type { allIndexedPhotos, putIndexedPhotos } from "../library/store";
 import type { IndexedPhoto } from "../library/types";
 import type { createEngine } from "../model/engine";
 import type { openReviewStore } from "../review/store";
@@ -71,6 +71,8 @@ export type AppControllerDeps = {
   createEngine: typeof createEngine;
   sortArchive: typeof sortArchive;
   putIndexedPhotos?: typeof putIndexedPhotos;
+  /** Injectable for tests; defaults to the real local photo index. */
+  allIndexedPhotos?: typeof allIndexedPhotos;
   createUrl: (blob: Blob) => string;
   revokeUrl: (url: string) => void;
   now: () => number;

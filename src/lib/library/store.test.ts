@@ -2,12 +2,22 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { DB_NAME } from "../db";
+import type { DBSchema } from "idb";
+
+import { DB_NAME, openLocalDb } from "../db";
 import type { SyncStore } from "../sync/store";
-import { allIndexedPhotos, openPhotoIndex, putIndexedPhotos } from "./store";
+import { allIndexedPhotos, openPhotoIndex, putIndexedPhotos, updateIndexedCategory } from "./store";
 import type { IndexedPhoto } from "./types";
 
 const { openStore } = await import("../sync/store");
+
+type IndexedNamesDb = DBSchema & {
+  photoIndex: {
+    key: string;
+    value: IndexedPhoto;
+    indexes: { byArchivedName: string };
+  };
+};
 
 const record = (
   id: string,
@@ -72,6 +82,40 @@ describe("photo index store", () => {
       const runOne = await db.getAllFromIndex("photoIndex", "byRun", "run-1");
       expect(runOne.map((entry) => entry.id).sort()).toEqual(["run-1:a", "run-1:b"]);
       expect(await db.getAllFromIndex("photoIndex", "byRun", "missing")).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  test("updates only records matching the archived name", async () => {
+    await putIndexedPhotos([
+      record("run-1:a", "run-1", "nature/a.jpg", [1]),
+      record("run-2:b", "run-2", "nature/b.jpg", [2]),
+      record("run-1:c", "run-1", "city/c.jpg", [3]),
+    ]);
+
+    await updateIndexedCategory("nature/a.jpg", "food");
+
+    const all = await allIndexedPhotos();
+    expect(all.map((entry) => [entry.id, entry.category])).toEqual([
+      ["run-1:a", "food"],
+      ["run-1:c", "nature"],
+      ["run-2:b", "nature"],
+    ]);
+
+    await updateIndexedCategory("city/c.jpg", null);
+    const after = await allIndexedPhotos();
+    expect(after.find((entry) => entry.id === "run-1:c")?.category).toBeNull();
+    expect(after.find((entry) => entry.id === "run-1:a")?.category).toBe("food");
+  });
+
+  test("queries the byArchivedName index", async () => {
+    await putIndexedPhotos([record("run-1:a", "run-1", "nature/a.jpg", [1])]);
+
+    const db = await openLocalDb<IndexedNamesDb>();
+    try {
+      const matches = await db.getAllFromIndex("photoIndex", "byArchivedName", "nature/a.jpg");
+      expect(matches.map((entry) => entry.id)).toEqual(["run-1:a"]);
     } finally {
       db.close();
     }

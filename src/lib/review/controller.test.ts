@@ -39,6 +39,9 @@ function harness(items: ReviewItem[]) {
   const record = mock(async (_entry: Correction) => undefined);
   const addExample = mock(async (_label: string, _itemId: string) => undefined);
   const deleteCorrections = mock(async (_runId: string) => undefined);
+  const updateIndexedCategory = mock<
+    (archivedName: string, category: string | null) => Promise<void>
+  >(async () => undefined);
   let nextId = 0;
   const controller = createReviewController({
     openReviewStore: async () => reviewStore,
@@ -48,11 +51,20 @@ function harness(items: ReviewItem[]) {
       deleteCorrections,
       close: () => undefined,
     }),
+    updateIndexedCategory,
     now: () => CLOCK,
     uuid: () => `correction-${++nextId}`,
   });
 
-  return { controller, record, addExample, deleteCorrections, setCategory, clearRun };
+  return {
+    controller,
+    record,
+    addExample,
+    deleteCorrections,
+    setCategory,
+    clearRun,
+    updateIndexedCategory,
+  };
 }
 
 const flush = () => Bun.sleep(0);
@@ -76,6 +88,41 @@ describe("review correction capture", () => {
       at: CLOCK,
     });
     expect(h.addExample).toHaveBeenCalledWith("food", "i1");
+  });
+
+  test("setCategory updates the indexed record by archived name", async () => {
+    const h = harness([item("i1", "people")]);
+
+    await h.controller.load();
+    h.controller.setCategory("i1", "food");
+    await flush();
+
+    expect(h.updateIndexedCategory).toHaveBeenCalledTimes(1);
+    expect(h.updateIndexedCategory).toHaveBeenCalledWith("review/i1.jpg", "food");
+  });
+
+  test("setCategory to null clears the indexed category", async () => {
+    const h = harness([item("i1", "people", "food")]);
+
+    await h.controller.load();
+    h.controller.setCategory("i1", null);
+    await flush();
+
+    expect(h.updateIndexedCategory).toHaveBeenCalledWith("review/i1.jpg", null);
+  });
+
+  test("a failed index update leaves the decision intact", async () => {
+    const h = harness([item("i1", "people")]);
+    h.updateIndexedCategory.mockImplementation(async () => {
+      throw new Error("index unavailable");
+    });
+
+    await h.controller.load();
+    h.controller.setCategory("i1", "food");
+    await flush();
+
+    expect(h.controller.snapshot().items[0]?.category).toBe("food");
+    expect(h.controller.snapshot().error).toBeNull();
   });
 
   test("a skip to null is never recorded", async () => {

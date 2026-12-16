@@ -8,8 +8,15 @@ import {
   softmax,
 } from "@huggingface/transformers";
 
+import { createLabelEmbedder } from "./label-embeddings";
 import { averageLabelEmbeddings, labelPrompts, promptCounts } from "./prompt";
-import type { ClassifyResult, LoadProgress, WorkerRequest, WorkerResponse } from "./protocol";
+import type {
+  ClassifyResult,
+  LoadProgress,
+  Prototypes,
+  WorkerRequest,
+  WorkerResponse,
+} from "./protocol";
 import { rankScores } from "./ranking";
 
 /**
@@ -114,37 +121,14 @@ function load(): Promise<Loaded> {
   return loading;
 }
 
-const textCache = new Map<string, number[][]>();
-
-async function embedLabels(
-  labels: readonly string[],
-  hints: readonly (string | undefined)[] = [],
-): Promise<number[][]> {
-  const key = `${labels.join("\n")}\n${hints.map((hint) => hint?.trim() ?? "").join("\n")}`;
-  const cached = textCache.get(key);
-
-  if (cached) {
-    return cached;
-  }
-
+const embedLabels = createLabelEmbedder(async (labels, hints) => {
   const { text, tokenizer } = await load();
   const prompts = labelPrompts(labels, hints);
   const inputs = tokenizer(prompts, { padding: "max_length", truncation: true });
   const { text_embeds } = await text(inputs);
-  const embeddings = averageLabelEmbeddings(text_embeds.tolist(), promptCounts(labels, hints));
 
-  if (textCache.size >= MAX_CACHED_LABEL_SETS) {
-    const oldestKey = textCache.keys().next().value;
-
-    if (oldestKey !== undefined) {
-      textCache.delete(oldestKey);
-    }
-  }
-
-  textCache.set(key, embeddings);
-
-  return embeddings;
-}
+  return averageLabelEmbeddings(text_embeds.tolist(), promptCounts(labels, hints));
+}, MAX_CACHED_LABEL_SETS);
 
 /** Reuses the cached text tower; query embeddings are not cached to avoid unbounded growth. */
 async function embedQuery(query: string): Promise<number[]> {
@@ -159,12 +143,13 @@ async function classify(
   image: Blob,
   labels: readonly string[],
   hints: readonly (string | undefined)[] = [],
+  prototypes: Prototypes = {},
 ): Promise<ClassifyResult> {
   if (labels.length === 0) {
     throw new Error("At least one category is required");
   }
 
-  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints)]);
+  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints, prototypes)]);
   const started = performance.now();
 
   const inputs = await model.processor(await RawImage.fromBlob(image));
@@ -186,6 +171,7 @@ async function classifyBatch(
   images: readonly Blob[],
   labels: readonly string[],
   hints: readonly (string | undefined)[] = [],
+  prototypes: Prototypes = {},
 ): Promise<ClassifyResult[]> {
   if (labels.length === 0) {
     throw new Error("At least one category is required");
@@ -195,7 +181,7 @@ async function classifyBatch(
     return [];
   }
 
-  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints)]);
+  const [model, textEmbeds] = await Promise.all([load(), embedLabels(labels, hints, prototypes)]);
   const started = performance.now();
 
   const decoded = await Promise.all(images.map((image) => RawImage.fromBlob(image)));
@@ -229,7 +215,12 @@ async function handle(request: WorkerRequest): Promise<void> {
     }
 
     if (request.type === "classify-batch") {
-      const results = await classifyBatch(request.images, request.labels, request.hints);
+      const results = await classifyBatch(
+        request.images,
+        request.labels,
+        request.hints,
+        request.prototypes,
+      );
 
       workerScope.postMessage({ type: "batch-result", id: request.id, results });
       return;
@@ -242,7 +233,7 @@ async function handle(request: WorkerRequest): Promise<void> {
       return;
     }
 
-    const result = await classify(request.image, request.labels, request.hints);
+    const result = await classify(request.image, request.labels, request.hints, request.prototypes);
 
     workerScope.postMessage({ type: "result", id: request.id, ...result });
   } catch (error) {

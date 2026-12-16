@@ -3,6 +3,9 @@ export type Score = {
   score: number;
 };
 
+/** Local per-label class prototypes; never sent to the server. */
+export type Prototypes = Record<string, number[]>;
+
 export type ClassifyResult = {
   ms: number;
   scores: Score[];
@@ -20,6 +23,7 @@ export type ClassifyRequest = {
   image: Blob;
   labels: string[];
   hints?: string[];
+  prototypes?: Prototypes;
 };
 
 export type ClassifyBatchRequest = {
@@ -28,6 +32,7 @@ export type ClassifyBatchRequest = {
   images: Blob[];
   labels: string[];
   hints?: string[];
+  prototypes?: Prototypes;
 };
 
 export type PrepareRequest = {

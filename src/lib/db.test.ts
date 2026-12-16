@@ -14,7 +14,11 @@ type TestDb = DBSchema & {
   reviewArchives: { key: string; value: unknown };
   categories: { key: string; value: unknown };
   corrections: { key: string; value: unknown; indexes: { byRun: string } };
-  photoIndex: { key: string; value: unknown; indexes: { byRun: string } };
+  photoIndex: {
+    key: string;
+    value: unknown;
+    indexes: { byRun: string; byArchivedName: string };
+  };
 };
 
 const STORES = [
@@ -40,13 +44,13 @@ afterEach(async () => {
 describe("openLocalDb", () => {
   test("uses the shared database name and version", () => {
     expect(DB_NAME).toBe("photo-sorter-sync");
-    expect(DB_VERSION).toBe(4);
+    expect(DB_VERSION).toBe(5);
   });
 
-  test("creates the full v4 schema with key paths and indexes", async () => {
+  test("creates the full v5 schema with key paths and indexes", async () => {
     const db = await openLocalDb<TestDb>();
     try {
-      expect(db.version).toBe(4);
+      expect(db.version).toBe(5);
       expect(Array.from(db.objectStoreNames).sort() as string[]).toEqual(STORES);
 
       const runs = db.transaction("runs").objectStore("runs");
@@ -63,6 +67,7 @@ describe("openLocalDb", () => {
       expect(Array.from(corrections.indexNames)).toContain("byRun");
       expect(photoIndex.keyPath).toBe("id");
       expect(Array.from(photoIndex.indexNames)).toContain("byRun");
+      expect(Array.from(photoIndex.indexNames)).toContain("byArchivedName");
     } finally {
       db.close();
     }
@@ -80,34 +85,22 @@ describe("openLocalDb", () => {
     }
   });
 
-  test("upgrades a seeded v3 database without losing data", async () => {
+  test("upgrades a seeded v4 database without losing data", async () => {
     const raw = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, 3);
+      const request = indexedDB.open(DB_NAME, 4);
       request.onupgradeneeded = () => {
         const database = request.result;
-        if (!database.objectStoreNames.contains("runs")) {
-          database.createObjectStore("runs", { keyPath: "clientRunId" });
-        }
-        if (!database.objectStoreNames.contains("settings")) {
-          database.createObjectStore("settings");
-        }
-        if (!database.objectStoreNames.contains("outbox")) {
-          database.createObjectStore("outbox");
-        }
-        if (!database.objectStoreNames.contains("reviewItems")) {
-          const items = database.createObjectStore("reviewItems", { keyPath: "id" });
-          items.createIndex("byRun", "runId");
-        }
-        if (!database.objectStoreNames.contains("reviewArchives")) {
-          database.createObjectStore("reviewArchives");
-        }
-        if (!database.objectStoreNames.contains("categories")) {
-          database.createObjectStore("categories", { keyPath: "label" });
-        }
-        if (!database.objectStoreNames.contains("corrections")) {
-          const corrections = database.createObjectStore("corrections", { keyPath: "id" });
-          corrections.createIndex("byRun", "runId");
-        }
+        database.createObjectStore("runs", { keyPath: "clientRunId" });
+        database.createObjectStore("settings");
+        database.createObjectStore("outbox");
+        const items = database.createObjectStore("reviewItems", { keyPath: "id" });
+        items.createIndex("byRun", "runId");
+        database.createObjectStore("reviewArchives");
+        database.createObjectStore("categories", { keyPath: "label" });
+        const corrections = database.createObjectStore("corrections", { keyPath: "id" });
+        corrections.createIndex("byRun", "runId");
+        const photoIndex = database.createObjectStore("photoIndex", { keyPath: "id" });
+        photoIndex.createIndex("byRun", "runId");
         const tx = request.transaction;
         if (!tx) {
           return;
@@ -115,6 +108,17 @@ describe("openLocalDb", () => {
         tx.objectStore("runs").put({ clientRunId: "legacy-run", createdAt: 1 });
         tx.objectStore("settings").put({ labels: ["nature"] }, "current");
         tx.objectStore("outbox").put("legacy-run", "legacy-run");
+        tx.objectStore("photoIndex").put({
+          id: "legacy:photo",
+          runId: "legacy-run",
+          source: "legacy.jpg",
+          archivedName: "nature/legacy.jpg",
+          category: "nature",
+          status: "sorted",
+          score: 0.5,
+          embedding: new Int8Array([1]),
+          createdAt: 1,
+        });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error("IndexedDB open failed"));
@@ -123,14 +127,20 @@ describe("openLocalDb", () => {
 
     const db = await openLocalDb<TestDb>();
     try {
-      expect(db.version).toBe(4);
+      expect(db.version).toBe(5);
       expect(await db.get("runs", "legacy-run")).toEqual({
         clientRunId: "legacy-run",
         createdAt: 1,
       });
       expect(await db.get("settings", "current")).toEqual({ labels: ["nature"] });
       expect(await db.get("outbox", "legacy-run")).toBe("legacy-run");
-      expect(db.objectStoreNames.contains("photoIndex")).toBe(true);
+      const photo = (await db.get("photoIndex", "legacy:photo")) as { archivedName: string };
+      expect(photo.archivedName).toBe("nature/legacy.jpg");
+      const photoIndex = db.transaction("photoIndex").objectStore("photoIndex");
+      expect(Array.from(photoIndex.indexNames)).toContain("byArchivedName");
+      expect(
+        await db.getAllFromIndex("photoIndex", "byArchivedName", "nature/legacy.jpg"),
+      ).toHaveLength(1);
     } finally {
       db.close();
     }

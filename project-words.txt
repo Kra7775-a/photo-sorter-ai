@@ -17,6 +17,8 @@ bestpractices
 bunfig
 cipheriv
 dedup
+dequantize
+dequantized
 depcruise
 developable
 dtype

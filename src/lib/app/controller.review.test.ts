@@ -144,6 +144,7 @@ function harness(
     syncClient,
     createEngine,
     sortArchive,
+    allIndexedPhotos: async () => [],
     createUrl: (blob) => `blob:${blob.size}`,
     revokeUrl: () => undefined,
     now: () => CLOCK,

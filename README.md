@@ -225,7 +225,7 @@ deterministic order. An empty library shows a "Sort a ZIP first" state, and a qu
 with no hits shows an explicit no-match state. Thumbnails are object URLs scoped to
 the page and revoked when the results change or the page closes.
 
-The index lives in the same shared IndexedDB database (version 4) as profiles and
+The index lives in the same shared IndexedDB database (version 5) as profiles and
 review data; queries and thumbnails stay on the device and a guest visit makes zero
 `/api` requests.
 
@@ -249,13 +249,16 @@ for photo archives after a **Replace categories?** confirmation. Cancel leaves e
 confirming overwrites every label's hint, keeps learned example counts for labels that remain and
 leaves unused profiles in the local store. Nothing is uploaded or sent to the server.
 
-Profiles live in the shared IndexedDB (version 4) as `{ label, hint, exampleIds, updatedAt }`.
+Profiles live in the shared IndexedDB (version 5) as `{ label, hint, exampleIds, updatedAt }`.
 A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
 base prompts; an empty hint reproduces the old embeddings exactly. Moving an uncertain photo
 from its suggested category to another one in `/review` records a correction and adds its item
 id to the target profile's `exampleIds` — the manager shows only the count, never the image.
 Skip/`null`, staying on the same category and resetting to the suggestion are not corrections;
-a cluster assignment records one correction per item.
+a cluster assignment records one correction per item. With at least three corrections for a
+category, their embeddings form a local prototype that is blended 70/30 with that category's text
+embedding during later sorts. The measured gain and its limits are in
+`docs/quality/accuracy-report-2026-12-15-prototypes.md`; prototypes never leave the device.
 
 **Category insights** on `/app` shows the three most frequent confusions in plain English, each
 with a suggested hint for the category the photos were moved to. The card is refreshed on every

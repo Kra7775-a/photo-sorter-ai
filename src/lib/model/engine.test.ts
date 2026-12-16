@@ -17,6 +17,7 @@ const LABELS = ["cat", "dog"];
 const HINTS = ["a furry pet", "a canine companion"];
 const EMBEDDING = [1, 0];
 const QUERY_EMBEDDING = [0.6, 0.8];
+const PROTOTYPES = { cat: [0, 1], dog: [1, 0] };
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -340,7 +341,87 @@ describe("createEngine", () => {
     await pending;
   });
 
-  test("no hints leave the worker request unchanged", async () => {
+  test("classify forwards prototypes to the worker", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.classify(IMAGE, LABELS, HINTS, PROTOTYPES);
+
+    expect(worker.posted[0]).toMatchObject({
+      type: "classify",
+      labels: LABELS,
+      hints: HINTS,
+      prototypes: PROTOTYPES,
+    });
+
+    worker.emit({
+      type: "result",
+      id: worker.posted[0].id,
+      scores: [],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+    await pending;
+  });
+
+  test("classifyBatch forwards prototypes to the worker", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const pending = engine.classifyBatch([IMAGE], LABELS, HINTS, PROTOTYPES);
+
+    expect(worker.posted[0]).toMatchObject({
+      type: "classify-batch",
+      labels: LABELS,
+      hints: HINTS,
+      prototypes: PROTOTYPES,
+    });
+
+    worker.emit({ type: "batch-result", id: worker.posted[0].id, results: [] });
+    await pending;
+  });
+
+  test("wrong-kind classify and batch responses stay isolated", async () => {
+    const engine = createEngine();
+    const worker = latestWorker();
+    const classified = engine.classify(IMAGE, LABELS, [], PROTOTYPES);
+    const batch = engine.classifyBatch([IMAGE], LABELS, [], PROTOTYPES);
+    const classifyId = worker.posted[0].id;
+    const batchId = worker.posted[1].id;
+
+    worker.emit({ type: "batch-result", id: classifyId, results: [] });
+    worker.emit({
+      type: "result",
+      id: batchId,
+      scores: [],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+
+    let classifySettled = false;
+    let batchSettled = false;
+    void classified.then(() => {
+      classifySettled = true;
+    });
+    void batch.then(() => {
+      batchSettled = true;
+    });
+    await Bun.sleep(0);
+    expect(classifySettled).toBe(false);
+    expect(batchSettled).toBe(false);
+
+    worker.emit({ type: "batch-result", id: batchId, results: [] });
+    worker.emit({
+      type: "result",
+      id: classifyId,
+      scores: [],
+      ms: 1,
+      embedding: EMBEDDING,
+    });
+
+    expect(await batch).toEqual([]);
+    expect(await classified).toMatchObject({ ms: 1 });
+  });
+
+  test("no hints or prototypes leave the worker request unchanged", async () => {
     const engine = createEngine();
     const worker = latestWorker();
     const pending = engine.classify(IMAGE, LABELS);
@@ -348,6 +429,8 @@ describe("createEngine", () => {
 
     expect(worker.posted[0]).not.toHaveProperty("hints");
     expect(worker.posted[1]).not.toHaveProperty("hints");
+    expect(worker.posted[0]).not.toHaveProperty("prototypes");
+    expect(worker.posted[1]).not.toHaveProperty("prototypes");
 
     worker.emit({
       type: "result",

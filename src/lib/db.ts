@@ -1,14 +1,14 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 export const DB_NAME = "photo-sorter-sync";
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 /**
- * Creates the full v4 schema regardless of which slice opens the database first.
+ * Creates the full v5 schema regardless of which slice opens the database first.
  * Every store is guarded so repeated opens from different slices stay idempotent
- * and a v3 database upgrades without losing existing data.
+ * and an older database upgrades without losing existing data.
  */
-function upgradeSchema(database: IDBDatabase): void {
+function upgradeSchema(database: IDBDatabase, transaction: IDBTransaction): void {
   if (!database.objectStoreNames.contains("runs")) {
     database.createObjectStore("runs", { keyPath: "clientRunId" });
   }
@@ -36,12 +36,18 @@ function upgradeSchema(database: IDBDatabase): void {
     const photoIndex = database.createObjectStore("photoIndex", { keyPath: "id" });
     photoIndex.createIndex("byRun", "runId");
   }
+  // Indexes must be added outside the store guard: a v4 database already has photoIndex.
+  const photoIndex = transaction.objectStore("photoIndex");
+  if (!photoIndex.indexNames.contains("byArchivedName")) {
+    photoIndex.createIndex("byArchivedName", "archivedName");
+  }
 }
 
 /** Opens the shared local database with the slice-specific value types supplied by the caller. */
 export function openLocalDb<Schema extends DBSchema = DBSchema>(): Promise<IDBPDatabase<Schema>> {
   return openDB<Schema>(DB_NAME, DB_VERSION, {
     // idb narrows store names to Schema; the bootstrap itself is schema-agnostic.
-    upgrade: (database) => upgradeSchema(database as unknown as IDBDatabase),
+    upgrade: (database, _oldVersion, _newVersion, transaction) =>
+      upgradeSchema(database as unknown as IDBDatabase, transaction as unknown as IDBTransaction),
   });
 }

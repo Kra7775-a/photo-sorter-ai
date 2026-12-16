@@ -1,8 +1,7 @@
-import { loadHints } from "../categories/hints";
 import { loadInsights, type CorrectionInsight } from "../categories/insights";
 import { createIndexedSortWriter } from "../library/indexer";
 import { putIndexedPhotos } from "../library/store";
-import type { LoadProgress } from "../model/protocol";
+import type { LoadProgress, Prototypes } from "../model/protocol";
 import { createReviewCapture, type ReviewCapture } from "../review/capture";
 import type { ReviewStore } from "../review/store";
 import { createSorterController } from "../sorter/controller";
@@ -10,7 +9,9 @@ import type { RunStatus, SyncController } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun, SyncSettings } from "../sync/types";
 import { createAuthFlow } from "./auth";
+import { LABELS_STORAGE_KEY, readStoredLabels, sanitizeLabels } from "./labels";
 import { createLibraryQueries } from "./library";
+import { loadCategoryContext } from "./prototypes";
 import {
   DEFAULT_LABELS,
   SYNC_PREF_KEY,
@@ -21,20 +22,13 @@ import {
   type AppControllerDeps,
 } from "./types";
 
-const LABELS_STORAGE_KEY = "photo-sorter-labels";
-const sanitizeLabels = (text: string): string[] =>
-  [...new Set(text.split("\n").map((line) => line.trim()))].filter(Boolean);
-const readStoredLabels = (storage: AppControllerDeps["storage"]): string[] => {
-  const labels = sanitizeLabels(storage.getItem(LABELS_STORAGE_KEY) ?? "");
-  return labels.length > 0 ? labels : DEFAULT_LABELS;
-};
 /**
- * Owns every piece of app state and every side effect. The component only
- * renders snapshots and forwards events, so all of this is testable without
- * a DOM, a worker or a network.
+ * Owns app state and side effects; the view only renders snapshots,
+ * so everything here is testable without a DOM, worker or network.
  */
 export function createAppController(deps: AppControllerDeps): AppController {
-  let labelsText = readStoredLabels(deps.storage).join("\n");
+  let labelsText = readStoredLabels(deps.storage, DEFAULT_LABELS).join("\n");
+  let prototypes: Prototypes = {};
   let sorterSnapshot = emptySorterSnapshot();
   const account: AppAccountSnapshot = { email: null, syncEnabled: false, busy: false, error: null };
   let syncNotice: string | null = null;
@@ -51,8 +45,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   let archiveBlob: Blob | null = null;
   let currentRunId = "";
   const lifecycle = { stopped: false, disposed: false };
-  // stop() can run while start() awaits openStore(); the helper keeps the
-  // check live so late continuations are ignored.
+  // stop() can race start(); the helper keeps this check live.
   const isStopped = (): boolean => lifecycle.stopped;
   let progressSink: ((progress: LoadProgress) => void) | null = null;
   function emit(): void {
@@ -82,8 +75,9 @@ export function createAppController(deps: AppControllerDeps): AppController {
   });
   const sorter = createSorterController({
     prepare: () => engine.prepare(),
-    classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints),
-    classifyBatch: (images, labels, hints) => engine.classifyBatch(images, labels, hints),
+    classify: (file, nextLabels, hints) => engine.classify(file, nextLabels, hints, prototypes),
+    classifyBatch: (images, labels, hints) =>
+      engine.classifyBatch(images, labels, hints, prototypes),
     sortArchive: archiveWriter.sort,
     createUrl: deps.createUrl,
     revokeUrl: deps.revokeUrl,
@@ -258,7 +252,13 @@ export function createAppController(deps: AppControllerDeps): AppController {
     recordError = null;
     emit();
     const runId = (currentRunId = deps.uuid());
-    const hints = await loadHints(deps.openCategoryStore, labels());
+    const context = await loadCategoryContext(
+      deps.openCategoryStore,
+      labels(),
+      deps.allIndexedPhotos,
+    );
+    const hints = context.hints;
+    prototypes = context.prototypes;
     const run = await sorter.sortArchiveFile(file, labels(), runId, capture?.onReview, hints);
     if (run === null) {
       capture?.discard();

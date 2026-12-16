@@ -2,6 +2,7 @@ import { openDB, type DBSchema } from "idb";
 
 import { buildReportCsv, type ReportRow } from "../archive/naming";
 import { DB_NAME, DB_VERSION } from "../db";
+import { updateIndexedCategory as updateIndexedCategoryInDb } from "./index-writer";
 import { reviewArchive } from "./rebuild";
 import { openReviewStore, type ReviewStore } from "./store";
 import type { ReviewItem } from "./types";
@@ -46,6 +47,7 @@ type CategoryWriter = {
 export type ReviewControllerDeps = {
   openReviewStore?: () => Promise<ReviewStore>;
   openCategoryStore?: () => Promise<CategoryWriter>;
+  updateIndexedCategory?: (archivedName: string, category: string | null) => Promise<void>;
   now?: () => number;
   uuid?: () => string;
 };
@@ -197,6 +199,11 @@ export function createReviewController(deps: ReviewControllerDeps = {}): ReviewC
 
     const updated = { ...existing, category };
     publish({ ...state, items: state.items.map((item) => (item.id === id ? updated : item)) });
+    // Index updates are best effort: a storage failure never changes the decision.
+    void (deps.updateIndexedCategory ?? updateIndexedCategoryInDb)(
+      updated.archivedName,
+      category,
+    ).catch(() => undefined);
     void persist(updated);
   }
 

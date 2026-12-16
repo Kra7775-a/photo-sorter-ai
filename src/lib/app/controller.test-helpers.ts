@@ -1,5 +1,6 @@
 import { mock } from "bun:test";
 
+import type { CategoryStore } from "../categories/types";
 import type { Engine } from "../model/engine";
 import type { SyncClient } from "../sync/client";
 import type { SyncController, SyncControllerDeps } from "../sync/controller";
@@ -133,6 +134,8 @@ export function harness(
   const putIndexedPhotos = mock<NonNullable<AppControllerDeps["putIndexedPhotos"]>>(
     async () => undefined,
   );
+  const allIndexedPhotos = mock<NonNullable<AppControllerDeps["allIndexedPhotos"]>>(async () => []);
+  const corrections = mock<CategoryStore["corrections"]>(async () => []);
   const snapshots: AppSnapshot[] = [];
   const app = createAppController({
     authClient,
@@ -140,6 +143,7 @@ export function harness(
     createEngine,
     sortArchive,
     putIndexedPhotos,
+    allIndexedPhotos,
     createUrl: (blob) => `blob:${blob.size}`,
     revokeUrl: () => undefined,
     now: () => CLOCK,
@@ -152,7 +156,7 @@ export function harness(
     openCategoryStore: async () =>
       ({
         all: async () => [],
-        corrections: async () => [],
+        corrections,
         close: () => undefined,
       }) as unknown as Awaited<ReturnType<AppControllerDeps["openCategoryStore"]>>,
     createSyncController,
@@ -180,10 +184,13 @@ export function harness(
     syncDeps: () => syncDeps,
     engineDispose,
     classify,
+    classifyBatch,
     prepare,
     embedText,
     sortArchive,
     putIndexedPhotos,
+    allIndexedPhotos,
+    corrections,
     createSyncController,
     openStore,
     signInEmail,
