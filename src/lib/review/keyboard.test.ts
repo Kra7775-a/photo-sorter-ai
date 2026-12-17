@@ -12,7 +12,7 @@ function at(rows: HTMLButtonElement[], index: number): HTMLButtonElement {
 }
 
 function makeRows(tops: number[]): HTMLButtonElement[] {
-  document.body.innerHTML = "";
+  document.body.replaceChildren();
 
   return tops.map((top, index) => {
     const button = document.createElement("button");

@@ -55,6 +55,7 @@ precaches
 prerender
 prerendered
 pretrained
+precaching
 pbakaus
 rebuildable
 registrator
@@ -75,3 +76,4 @@ wght
 zip.js
 magick
 colour
+фото

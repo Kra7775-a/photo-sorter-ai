@@ -7,7 +7,7 @@ import type { SyncController, SyncControllerDeps } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun } from "../sync/types";
 import { createAppController } from "./controller";
-import type { AppControllerDeps, AppSnapshot, AuthClientLike } from "./types";
+import type { AppControllerDeps, AppSnapshot, AuthClientLike, SharedFileDeps } from "./types";
 
 export const CLOCK = 1_700_000_000_000;
 export const EMAIL = "user@example.com";
@@ -28,7 +28,12 @@ export function deferred<T>() {
 }
 
 export function harness(
-  initial: { storedPref?: boolean; storedLabels?: string; cookie?: string } = {},
+  initial: {
+    storedPref?: boolean;
+    storedLabels?: string;
+    cookie?: string;
+    sharedInbox?: SharedFileDeps;
+  } = {},
 ) {
   const values = new Map<string, string>();
   if (initial.storedPref === true) {
@@ -138,6 +143,7 @@ export function harness(
   const corrections = mock<CategoryStore["corrections"]>(async () => []);
   const snapshots: AppSnapshot[] = [];
   const app = createAppController({
+    ...initial.sharedInbox,
     authClient,
     syncClient,
     createEngine,

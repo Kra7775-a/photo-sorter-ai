@@ -8,6 +8,7 @@
     "server/**/*.test.ts",
     "scripts/**/*.ts",
     "tests/e2e/**/*.ts",
+    "src/sw.ts",
     "src/app.d.ts"
   ],
   "project": [

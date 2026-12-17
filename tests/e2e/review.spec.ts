@@ -32,7 +32,7 @@ async function seedReviewItem(page: Page): Promise<void> {
           }
           return new Blob([bytes], { type });
         };
-        const request = indexedDB.open("photo-sorter-sync", 4);
+        const request = indexedDB.open("photo-sorter-sync", 5);
         request.onerror = () => reject(request.error ?? new Error("open failed"));
         request.onsuccess = () => {
           const db = request.result;
@@ -169,7 +169,7 @@ function storedReviewState(page: Page): Promise<StoredReviewState> {
   return page.evaluate(
     () =>
       new Promise<StoredReviewState>((resolve, reject) => {
-        const request = indexedDB.open("photo-sorter-sync", 4);
+        const request = indexedDB.open("photo-sorter-sync", 5);
         request.onerror = () => reject(new Error(String(request.error ?? "open failed")));
         request.onsuccess = () => {
           const db = request.result;
@@ -247,7 +247,7 @@ test.describe("review workflow", () => {
         page.evaluate(
           () =>
             new Promise<string | undefined>((resolve, reject) => {
-              const request = indexedDB.open("photo-sorter-sync", 4);
+              const request = indexedDB.open("photo-sorter-sync", 5);
               request.onerror = () => reject(new Error(String(request.error ?? "open failed")));
               request.onsuccess = () => {
                 const db = request.result;

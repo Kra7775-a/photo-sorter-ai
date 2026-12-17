@@ -10,6 +10,7 @@ import type { SyncClient } from "../sync/client";
 import type { createSyncController, RunStatus } from "../sync/controller";
 import type { openStore } from "../sync/store";
 import type { SyncRun } from "../sync/types";
+import type { clearSharedFiles, readSharedFiles } from "./share";
 
 export const DEFAULT_LABELS = [
   "people",
@@ -65,7 +66,13 @@ export type AuthClientLike = {
   deleteUser(input: { password: string }): Promise<AuthDeletionResult>;
 };
 
-export type AppControllerDeps = {
+/** Injectable share-inbox helpers; the controller defaults to Cache Storage. */
+export type SharedFileDeps = {
+  readSharedFiles?: typeof readSharedFiles;
+  clearSharedFiles?: typeof clearSharedFiles;
+};
+
+export type AppControllerDeps = SharedFileDeps & {
   authClient: AuthClientLike;
   syncClient: SyncClient;
   createEngine: typeof createEngine;
@@ -99,6 +106,7 @@ export type AppController = {
   setSync(next: boolean): Promise<void>;
   updateLabels(next: string): void;
   handleFiles(files: readonly File[]): Promise<void>;
+  consumeSharedFiles(): Promise<number>;
   handleArchive(file: File): Promise<void>;
   deleteRun(run: SyncRun): Promise<void>;
   loadDetails(run: SyncRun): Promise<void>;

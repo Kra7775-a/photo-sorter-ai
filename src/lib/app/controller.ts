@@ -12,6 +12,7 @@ import { createAuthFlow } from "./auth";
 import { LABELS_STORAGE_KEY, readStoredLabels, sanitizeLabels } from "./labels";
 import { createLibraryQueries } from "./library";
 import { loadCategoryContext } from "./prototypes";
+import { consumeSharedInbox } from "./shared-import";
 import {
   DEFAULT_LABELS,
   SYNC_PREF_KEY,
@@ -21,7 +22,6 @@ import {
   type AppController,
   type AppControllerDeps,
 } from "./types";
-
 /**
  * Owns app state and side effects; the view only renders snapshots,
  * so everything here is testable without a DOM, worker or network.
@@ -32,7 +32,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   let sorterSnapshot = emptySorterSnapshot();
   const account: AppAccountSnapshot = { email: null, syncEnabled: false, busy: false, error: null };
   let syncNotice: string | null = null;
-  let recordError: string | null = null;
+  const errors = { record: null as string | null };
   let runs: SyncRun[] = [];
   let runStatuses: Record<string, RunStatus> = {};
   let historyBusy = false;
@@ -54,7 +54,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
       sorter: sorterSnapshot,
       account: { ...account },
       syncNotice,
-      recordError,
+      recordError: errors.record,
       runs,
       runStatuses,
       historyBusy,
@@ -188,7 +188,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
       }
     }
   }
-
   // Unmounting only stops callbacks from reaching the view. Sync keeps running
   // until the user signs out or turns it off explicitly.
   function stop(): void {
@@ -249,7 +248,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     await sorter.classifyFiles(files, labels());
   }
   async function handleArchive(file: File): Promise<void> {
-    recordError = null;
+    errors.record = null;
     emit();
     const runId = (currentRunId = deps.uuid());
     const context = await loadCategoryContext(
@@ -273,7 +272,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     } catch (error) {
       capture?.discard();
       reviewPending = 0;
-      recordError = `${file.name}: ${messageOf(error)}`;
+      errors.record = `${file.name}: ${messageOf(error)}`;
       emit();
     }
   }
@@ -291,6 +290,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     setSync,
     updateLabels,
     handleFiles,
+    consumeSharedFiles: () => consumeSharedInbox(deps, errors, handleFiles, emit),
     handleArchive,
     deleteRun,
     loadDetails,

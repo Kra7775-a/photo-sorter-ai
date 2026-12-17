@@ -19,6 +19,18 @@ export default defineConfig({
       {
         registerType: "autoUpdate",
         injectRegister: null,
+        // @vite-pwa/sveltekit 2.x compiles TypeScript service workers through
+        // buildSW; injectManifest rejects a .ts swSrc, and `filename` is the
+        // emitted SW name there (the source path lives in buildSW.swSrc).
+        strategies: "buildSW",
+        srcDir: "src",
+        filename: "sw.js",
+        buildSW: {
+          swSrc: "src/sw.ts",
+          globStrict: false,
+          globPatterns: ["client/**/*"],
+          globIgnores: ["**/*.wasm"],
+        },
         manifest: {
           name: "AI Photo Sorter",
           short_name: "PhotoAI",
@@ -29,6 +41,19 @@ export default defineConfig({
           start_url: "/",
           scope: "/",
           id: "/",
+          share_target: {
+            action: "/share",
+            method: "POST",
+            enctype: "multipart/form-data",
+            // The installed plugin types omit the standard share_target.files field.
+            // @ts-expect-error share_target.files is valid per the Web Share Target spec.
+            files: [
+              {
+                name: "photos",
+                accept: ["image/*", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".tiff"],
+              },
+            ],
+          },
           icons: [
             { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
             { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
@@ -42,22 +67,6 @@ export default defineConfig({
         },
         maximumFileSizeToCacheInBytes: 25 * 1024 * 1024,
         kit: { spa: true, adapterFallback: "index.html" },
-        generateSW: {
-          // SPA fallback only: the plugin also adds a prerendered/** glob that
-          // matches nothing here, so downgrade that strict-glob error.
-          globStrict: false,
-          globPatterns: ["client/**/*"],
-          // The ORT .wasm is cached by the CacheFirst runtime rule instead.
-          globIgnores: ["**/*.wasm"],
-          runtimeCaching: [
-            {
-              // 26.9 MB ORT runtime: too big to precache, cache it on first use instead.
-              urlPattern: /\.wasm$/,
-              handler: "CacheFirst",
-              options: { cacheName: "ort-wasm" },
-            },
-          ],
-        },
       },
     ),
   ],

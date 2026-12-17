@@ -15,10 +15,27 @@
 
   const { app, view: readView } = getAppContext();
   let view = $derived(readView());
+  let shareNotice = $state<string | null>(null);
 
   // Returning from /review reloads the local corrections for the insights card.
   onMount(() => {
     void app.refreshInsights();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("share") === "1") {
+      params.delete("share");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${query === "" ? "" : `?${query}`}${window.location.hash}`,
+      );
+      void app.consumeSharedFiles().then((count) => {
+        if (count === 0) {
+          shareNotice = "No shared photos found.";
+        }
+      });
+    }
 
     const prefetch = () => void app.prepareModel().catch(() => undefined);
     if (typeof requestIdleCallback === "function") {
@@ -95,6 +112,9 @@
     {/if}
     {#if view.sorter.failure || view.recordError}
       <Alert tone="danger" role="alert">{view.sorter.failure ?? view.recordError}</Alert>
+    {/if}
+    {#if shareNotice !== null}
+      <p class="text-sm text-ink-muted" role="status">{shareNotice}</p>
     {/if}
     {#if view.sorter.items.length === 0 && view.sorter.pending === 0 && !view.sorter.failure && !view.recordError && !view.sorter.archiveResult && !view.sorter.archiveProgress}
       {#if view.sorter.preparingModel}
