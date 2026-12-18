@@ -56,8 +56,11 @@ test.describe("individual photo flow", () => {
 
   test("a fresh /app page with sync off makes no /api requests", async ({ page }) => {
     const apiRequests: string[] = [];
+    // Hugging Face also serves /api/... paths; only the app origin counts.
+    const appOrigin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
     page.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/api/")) {
+      const url = new URL(request.url());
+      if (url.origin === appOrigin && url.pathname.startsWith("/api/")) {
         apiRequests.push(request.url());
       }
     });
@@ -86,8 +89,11 @@ test.describe("individual photo flow", () => {
     test.setTimeout(MODEL_TIMEOUT);
 
     const apiRequests: string[] = [];
+    // Hugging Face also serves /api/... paths; only the app origin counts.
+    const appOrigin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
     const trackApiRequests = (request: Request): void => {
-      if (new URL(request.url()).pathname.startsWith("/api/")) {
+      const url = new URL(request.url());
+      if (url.origin === appOrigin && url.pathname.startsWith("/api/")) {
         apiRequests.push(request.url());
       }
     };
@@ -185,8 +191,11 @@ test.describe("individual photo flow", () => {
 
   test("a deep link to /app loads the sorter directly", async ({ page }) => {
     const apiRequests: string[] = [];
+    // Hugging Face also serves /api/... paths; only the app origin counts.
+    const appOrigin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
     page.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/api/")) {
+      const url = new URL(request.url());
+      if (url.origin === appOrigin && url.pathname.startsWith("/api/")) {
         apiRequests.push(request.url());
       }
     });

@@ -46,8 +46,11 @@ test.describe("library page visuals", () => {
   for (const variant of variants) {
     test(variant.label, async ({ page }) => {
       const apiRequests: string[] = [];
+      // Hugging Face also serves /api/... paths; only the app origin counts.
+      const appOrigin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
       page.on("request", (request) => {
-        if (new URL(request.url()).pathname.startsWith("/api/")) {
+        const url = new URL(request.url());
+        if (url.origin === appOrigin && url.pathname.startsWith("/api/")) {
           apiRequests.push(request.url());
         }
       });
