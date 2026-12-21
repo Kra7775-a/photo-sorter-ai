@@ -91,6 +91,15 @@
   animation: hero-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/*
+ * Library result cards: off-screen cards skip layout and paint until they scroll
+ * near the viewport. The intrinsic size keeps the scrollbar from jumping.
+ */
+.library-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 18rem;
+}
+
 @keyframes hero-in {
   from {
     opacity: 0;

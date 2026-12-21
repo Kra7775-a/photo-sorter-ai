@@ -1,4 +1,3 @@
-import { findDuplicates } from "./duplicates";
 import type { IndexedPhoto } from "./types";
 
 /** One calendar-day bucket of indexed photos, ready for a timeline heading. */
@@ -167,24 +166,4 @@ export function clusterDuplicates(
   return clusters.sort(
     (left, right) => (position.get(left.id) ?? 0) - (position.get(right.id) ?? 0),
   );
-}
-
-/**
- * Clusters indexed photos by embedding similarity (and a stored hash if one is
- * ever added). Each group is led by the earliest photo that matched.
- */
-export function duplicateClusters(
-  records: readonly IndexedPhoto[],
-  threshold?: number,
-): DuplicateCluster[] {
-  const duplicates = findDuplicates(
-    records.map((photo) => ({
-      id: photo.id,
-      archivedName: photo.archivedName,
-      embedding: photo.embedding,
-    })),
-    threshold,
-  );
-
-  return clusterDuplicates(records, duplicates);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { clusterDuplicates, duplicateClusters, filterLibrary, groupByDay } from "./grouping";
+import { clusterDuplicates, filterLibrary, groupByDay } from "./grouping";
 import type { IndexedPhoto } from "./types";
 
 const record = (id: string, extra: Partial<IndexedPhoto> = {}): IndexedPhoto => ({
@@ -107,39 +107,6 @@ describe("filterLibrary", () => {
 
   test("preserves input order", () => {
     expect(ids(filterLibrary(records, { year: 2025 }))).toEqual(["b", "c"]);
-  });
-});
-
-describe("duplicateClusters", () => {
-  test("clusters records with matching embeddings and skips unrelated ones", () => {
-    const records = [
-      record("original", { embedding: Int8Array.from([127, 0]) }),
-      record("copy", { embedding: Int8Array.from([127, 0]) }),
-      record("other", { embedding: Int8Array.from([0, 127]) }),
-    ];
-
-    const clusters = duplicateClusters(records);
-
-    expect(clusters.map((cluster) => cluster.id)).toEqual(["original"]);
-    expect(ids(clusters[0]?.photos ?? [])).toEqual(["original", "copy"]);
-  });
-
-  test("returns no clusters when nothing looks alike", () => {
-    expect(
-      duplicateClusters([
-        record("left", { embedding: Int8Array.from([127, 0]) }),
-        record("right", { embedding: Int8Array.from([0, 127]) }),
-      ]),
-    ).toEqual([]);
-  });
-
-  test("forwards a custom threshold", () => {
-    const records = [
-      record("left", { embedding: Int8Array.from([127, 0]) }),
-      record("right", { embedding: Int8Array.from([0, 127]) }),
-    ];
-
-    expect(duplicateClusters(records, 0).map((cluster) => cluster.id)).toEqual(["left"]);
   });
 });
 

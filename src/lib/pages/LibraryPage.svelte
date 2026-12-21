@@ -3,7 +3,8 @@
 
   import { getAppContext } from "../app/context";
   import AppHeader from "../components/AppHeader.svelte";
-  import { captureYear, duplicateClusters, filterLibrary, groupByDay } from "../library/grouping";
+  import { createDuplicateSearch } from "../library/duplicate-search";
+  import { captureYear, clusterDuplicates, filterLibrary, groupByDay } from "../library/grouping";
   import Alert from "../ui/Alert.svelte";
   import Badge from "../ui/Badge.svelte";
   import Button from "../ui/Button.svelte";
@@ -26,6 +27,11 @@
   let yearFilter = $state(ALL);
   let cameraFilter = $state(ALL);
   let duplicatesOnly = $state(false);
+  let duplicates = $state.raw<ReadonlyMap<string, string>>(new Map());
+  let checkingDuplicates = $state(false);
+  let duplicateRun = 0;
+
+  const duplicateSearch = createDuplicateSearch();
 
   // Filter options come from the whole index, not from the current results.
   const years = $derived(
@@ -55,7 +61,7 @@
   const grouped = $derived(mode === "all" && !duplicatesOnly);
   // Only the duplicate view pays for the O(n²) comparison, and only over the
   // currently visible records, so search and the year/camera filters still apply.
-  const clusters = $derived(duplicatesOnly ? duplicateClusters(visible) : []);
+  const clusters = $derived(duplicatesOnly ? clusterDuplicates(visible, duplicates) : []);
   const duplicatePhotoCount = $derived(
     clusters.reduce((total, cluster) => total + cluster.photos.length, 0),
   );
@@ -111,11 +117,49 @@
     previews = Object.fromEntries(urlCache);
   });
 
+  // Detection runs in a worker; only the latest visible set may land in state.
+  $effect(() => {
+    const records = visible;
+
+    duplicateRun += 1;
+    const run = duplicateRun;
+
+    if (!duplicatesOnly) {
+      checkingDuplicates = false;
+      duplicates = new Map();
+      return;
+    }
+
+    checkingDuplicates = true;
+
+    void duplicateSearch.run(records).then(
+      (found) => {
+        if (run !== duplicateRun) {
+          return;
+        }
+        duplicates = found;
+        checkingDuplicates = false;
+      },
+      (error_: unknown) => {
+        if (
+          run !== duplicateRun ||
+          (error_ instanceof Error && error_.message === "Duplicate search disposed")
+        ) {
+          return;
+        }
+        error = failure(error_);
+        duplicates = new Map();
+        checkingDuplicates = false;
+      },
+    );
+  });
+
   onMount(() => {
     void showAll();
   });
 
   onDestroy(() => {
+    duplicateSearch.dispose();
     for (const url of urlCache.values()) {
       URL.revokeObjectURL(url);
     }
@@ -217,7 +261,7 @@
   {/snippet}
 
   {#snippet photoCard(photo: Photo)}
-    <li class="flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
+    <li class="library-card flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
       {@render thumb(photo)}
       <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}
         >{photo.source}</span
@@ -237,7 +281,7 @@
   {/snippet}
 
   {#snippet duplicateCard(photo: Photo)}
-    <li class="flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
+    <li class="library-card flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
       {@render thumb(photo)}
       <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}
         >{photo.source}</span
@@ -333,9 +377,11 @@
       {/if}
       <p class="text-xs text-ink-muted tabular-nums">
         {#if duplicatesOnly}
-          {clusters.length}
-          {clusters.length === 1 ? "group" : "groups"} · {duplicatePhotoCount}
-          {duplicatePhotoCount === 1 ? "photo" : "photos"}
+          {#if !checkingDuplicates}
+            {clusters.length}
+            {clusters.length === 1 ? "group" : "groups"} · {duplicatePhotoCount}
+            {duplicatePhotoCount === 1 ? "photo" : "photos"}
+          {/if}
         {:else}
           {visible.length}
           {visible.length === 1 ? "photo" : "photos"}
@@ -360,7 +406,13 @@
         </div>
       </Card>
     {:else if duplicatesOnly}
-      {#if clusters.length === 0}
+      {#if checkingDuplicates}
+        <Card padding="sm">
+          <p class="text-sm leading-relaxed text-ink-muted" role="status">
+            Checking for duplicates…
+          </p>
+        </Card>
+      {:else if clusters.length === 0}
         <Card padding="sm">
           <p class="text-sm leading-relaxed text-ink-muted">
             No duplicate photos found. Photos that look alike will be grouped here.

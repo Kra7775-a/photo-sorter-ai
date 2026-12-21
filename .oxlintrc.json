@@ -27,7 +27,12 @@
   },
   "overrides": [
     {
-      "files": ["src/lib/model/engine.ts", "src/lib/model/worker.ts"],
+      "files": [
+        "src/lib/model/engine.ts",
+        "src/lib/model/worker.ts",
+        "src/lib/library/duplicate-search.ts",
+        "src/lib/library/duplicates.worker.ts"
+      ],
       "rules": {
         "unicorn/require-post-message-target-origin": "off"
       }
