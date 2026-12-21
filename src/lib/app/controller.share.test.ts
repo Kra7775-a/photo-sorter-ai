@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import { harness } from "./controller.test-helpers";
+import { consumeSharedInbox } from "./shared-import";
 import type { SharedFileDeps } from "./types";
 
 function inbox(files: File[], events: string[] = []) {
@@ -44,6 +45,29 @@ describe("consumeSharedFiles", () => {
     expect(events).toEqual(["read", "classify", "clear"]);
     expect(h.classify).toHaveBeenCalledWith(photos[0], ["cats", "dogs"], undefined, {});
     expect(h.last().sorter.items.map((item) => item.name)).toEqual(["a.jpg"]);
+  });
+
+  test("a rejected import is reported, keeps the inbox, and returns zero", async () => {
+    const clearSharedFiles = mock(async () => undefined);
+    const errors = { record: null as string | null };
+    const emit = mock(() => undefined);
+
+    const imported = await consumeSharedInbox(
+      {
+        readSharedFiles: async () => [new File(["one"], "a.jpg", { type: "image/jpeg" })],
+        clearSharedFiles,
+      },
+      errors,
+      async () => {
+        throw new Error("import failed");
+      },
+      emit,
+    );
+
+    expect(imported).toBe(0);
+    expect(errors.record).toBe("import failed");
+    expect(clearSharedFiles).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledTimes(1);
   });
 
   test("a failed inbox read is reported and returns zero", async () => {

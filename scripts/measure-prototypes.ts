@@ -240,11 +240,10 @@ function accessDb(page: Page, records: readonly Correction[] = []): Promise<DbSt
 }
 
 async function applyPreset(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Use photo-archive preset" }).click();
-  await page
-    .getByRole("dialog", { name: "Replace categories?" })
-    .getByRole("button", { name: "Confirm" })
-    .click();
+  await page.getByRole("button", { name: "Use preset…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Replace categories?" });
+  await dialog.getByRole("radio", { name: /Photo archive/ }).check();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
   await page.waitForFunction(
     (expected) => localStorage.getItem("photo-sorter-labels") === expected,
     LABELS.join("\n"),

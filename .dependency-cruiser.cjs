@@ -67,9 +67,13 @@ module.exports = {
     {
       name: "archive-scope",
       severity: "error",
-      comment: "Archive helpers may only use archive code and shared score types.",
+      comment:
+        "Archive helpers may only use archive code, shared score types and the pure duplicate detector.",
       from: { path: "^src/lib/archive/" },
-      to: { path: "^src/lib/", pathNot: "^src/lib/(archive|model/protocol)(/|$)" },
+      to: {
+        path: "^src/lib/",
+        pathNot: "^src/lib/(archive|model/protocol)(/|$)|^src/lib/library/duplicates[.]ts$",
+      },
     },
     {
       name: "model-scope",
@@ -119,11 +123,12 @@ module.exports = {
     {
       name: "pages-scope",
       severity: "error",
-      comment: "Pages may use app APIs, components and the UI kit only.",
+      comment: "Pages may use app APIs, components, the UI kit and pure library view helpers only.",
       from: { path: "^src/lib/pages/" },
       to: {
         path: "^src/lib/",
-        pathNot: "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/|review/)",
+        pathNot:
+          "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/|review/|library/grouping[.]ts$)",
       },
     },
     {

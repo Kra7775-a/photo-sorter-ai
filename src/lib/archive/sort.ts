@@ -6,6 +6,7 @@ import type { ClassifyResult } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import { parseBatchSize } from "./batch-size";
 import { decideCategory } from "./decision";
+import { createDuplicateTracker, DUPLICATES_FOLDER } from "./duplicates";
 import {
   archiveOutputName,
   baseName,
@@ -16,6 +17,7 @@ import {
   uniquePath,
   type ReportRow,
 } from "./naming";
+import { loadZip } from "./zip-loader";
 
 export type ClassifyImage = (
   image: Blob,
@@ -59,35 +61,13 @@ type OutputEntry = {
   input: Blob | string;
   lastModified?: Date;
 };
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** zip.js is only needed when a ZIP is picked, so keep it out of the initial bundle. */
-async function importZip() {
-  return import("@zip.js/zip.js/lib/zip-core-native.js");
-}
+export { createZipLoader, type ZipApi } from "./zip-loader";
 
-export type ZipApi = Awaited<ReturnType<typeof importZip>>;
-
-/**
- * Caches the module promise. A failed chunk request is forgotten so the next
- * click on a ZIP retries instead of reusing the same rejection forever.
- */
-export function createZipLoader(load: () => Promise<ZipApi> = importZip): () => Promise<ZipApi> {
-  let cached: Promise<ZipApi> | null = null;
-
-  return () => {
-    cached ??= load().catch((error: unknown) => {
-      cached = null;
-      throw error;
-    });
-
-    return cached;
-  };
-}
-
-const loadZip = createZipLoader();
 /**
  * Reads the input archive one entry at a time, classifies images in batches
  * and streams the result into a new archive. Only the current batch is kept
@@ -117,9 +97,16 @@ export async function sortArchive(
 
     options.onProgress?.({ done: 0, total, current: "" });
 
-    type Pending = { source: string; image: Blob; lastModified?: Date };
+    type Pending = {
+      source: string;
+      image: Blob;
+      lastModified?: Date;
+      // Re-reads this entry from the input ZIP; only used for lazy duplicate hashing.
+      readBytes: () => Promise<ArrayBuffer>;
+    };
     let done = 0;
     let pending: Pending[] = [];
+    const duplicates = createDuplicateTracker();
 
     function recordError(
       source: string,
@@ -143,10 +130,15 @@ export async function sortArchive(
       options.onProgress?.({ done, total, current: source });
     }
 
-    function classifiedEntry(item: Pending, result: ClassifyResult): OutputEntry {
+    async function classifiedEntry(item: Pending, result: ClassifyResult): Promise<OutputEntry> {
       const decision = decideCategory(result.scores);
-      const folder = decision?.category ?? safeFolderName("");
       const review = decision?.review === true;
+      // Review photos never participate: a lookalike must not steal their item.
+      // Duplicate detection is best effort; a hash or read error keeps the normal category.
+      const duplicate = review
+        ? undefined
+        : await duplicates.find(result.embedding, item.image).catch(() => undefined);
+      const folder = duplicate ? DUPLICATES_FOLDER : (decision?.category ?? safeFolderName(""));
       const outputName = safeFileName(baseName(item.source));
       const name = uniquePath(`${folder}/${outputName}`, usedPaths);
       const row: ReportRow = {
@@ -158,7 +150,7 @@ export async function sortArchive(
         candidate: decision?.candidate ?? "",
         runnerUp: decision?.runnerUp ?? null,
         status: review ? "review" : "sorted",
-        error: "",
+        error: duplicate?.message ?? "",
       };
       report.push(row);
       options.onResult?.(row, item.image, result.embedding);
@@ -175,6 +167,11 @@ export async function sortArchive(
           image: item.image,
           embedding: result.embedding,
         });
+      } else {
+        duplicates.track(
+          { archivedName: name, embedding: result.embedding, readBytes: item.readBytes },
+          duplicate,
+        );
       }
       return { name, input: item.image, lastModified: item.lastModified };
     }
@@ -192,7 +189,7 @@ export async function sortArchive(
           try {
             const result = await classify(item.image, activeLabels, options.hints);
 
-            yield classifiedEntry(item, result);
+            yield await classifiedEntry(item, result);
           } catch (error) {
             recordError(item.source, messageOf(error));
           }
@@ -222,7 +219,7 @@ export async function sortArchive(
           continue;
         }
 
-        yield classifiedEntry(item, result);
+        yield await classifiedEntry(item, result);
       }
     }
 
@@ -248,7 +245,12 @@ export async function sortArchive(
           recordError(source, messageOf(error));
           continue;
         }
-        pending.push({ source, image, lastModified: entry.lastModDate });
+        pending.push({
+          source,
+          image,
+          lastModified: entry.lastModDate,
+          readBytes: () => entry.arrayBuffer({ checkCrc32: true, useWebWorkers: false }),
+        });
 
         if (pending.length === BATCH_SIZE) {
           yield* flushBatch();

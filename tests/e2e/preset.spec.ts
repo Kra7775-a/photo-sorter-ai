@@ -12,6 +12,16 @@ const HINTS = [
   "cars, trains, boats, bicycles",
 ];
 
+const DOCUMENT_LABELS = ["documents", "screenshots", "receipts", "handwritten", "photographs"];
+
+const DOCUMENT_HINTS = [
+  "scanned paper, certificates, forms with printed text",
+  "computer screen captures with interface",
+  "receipts, invoices and tickets with numbers",
+  "handwritten notes and letters",
+  "camera photos of people, animals, objects and scenes",
+];
+
 function watchApiAndConsole(page: Page) {
   const apiRequests: string[] = [];
   const consoleErrors: string[] = [];
@@ -145,16 +155,19 @@ test.describe("photo-archive preset", () => {
     const initialLabels = await labels.inputValue();
     const initialHint = await page.getByRole("textbox", { name: "Hint for nature" }).inputValue();
 
-    const open = page.getByRole("button", { name: "Use photo-archive preset" });
+    const open = page.getByRole("button", { name: "Use preset…" });
     await open.click();
     const dialog = page.getByRole("dialog", { name: "Replace categories?" });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: "Photo archive" })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: "Documents & scans" })).not.toBeChecked();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(labels).toHaveValue(initialLabels);
     await expect(page.getByRole("textbox", { name: "Hint for nature" })).toHaveValue(initialHint);
 
     await open.click();
     await expect(dialog).toBeVisible();
+    await dialog.getByRole("radio", { name: "Photo archive" }).check();
     await dialog.getByRole("button", { name: "Confirm" }).click();
     await expect(labels).toHaveValue(LABELS.join("\n"));
     for (const [index, label] of LABELS.entries()) {
@@ -162,6 +175,62 @@ test.describe("photo-archive preset", () => {
         HINTS[index] ?? "",
       );
     }
+
+    expect(apiRequests).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+});
+
+test.describe("documents preset", () => {
+  test("a guest applies documents & scans, keeps learning, then photo archive still works", async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
+
+    const { apiRequests, consoleErrors } = watchApiAndConsole(page);
+    const exampleId = "documents-learned-example";
+
+    await page.goto("/app");
+    await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Hint for people" })).toBeVisible();
+    await page.getByText("Advanced: edit labels as text").click();
+    const labels = page.getByRole("textbox", { name: "Categories — one per line" });
+    await expect(labels).toBeVisible();
+
+    // Seed one learned example so applying the preset can be checked.
+    await seedLearning(page, "documents", exampleId);
+
+    const open = page.getByRole("button", { name: "Use preset…" });
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: "Replace categories?" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("radio", { name: "Documents & scans" }).check();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(labels).toHaveValue(DOCUMENT_LABELS.join("\n"));
+    for (const [index, label] of DOCUMENT_LABELS.entries()) {
+      await expect(page.getByRole("textbox", { name: `Hint for ${label}` })).toHaveValue(
+        DOCUMENT_HINTS[index] ?? "",
+      );
+    }
+    // Learned examples survive the preset write; corrections are never deleted.
+    await expect
+      .poll(() => readLearning(page, "documents"))
+      .toEqual({
+        exampleIds: [exampleId],
+        corrections: 1,
+      });
+
+    // The photo-archive preset still works after the documents set.
+    await open.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: "Photo archive" })).toBeChecked();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(labels).toHaveValue(LABELS.join("\n"));
+    await expect(page.getByRole("textbox", { name: "Hint for nature" })).toHaveValue(
+      HINTS[3] ?? "",
+    );
 
     expect(apiRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);

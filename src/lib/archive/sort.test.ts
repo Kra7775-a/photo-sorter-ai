@@ -30,7 +30,15 @@ const scoresFor = (label: string, score: number): Score[] => [
   { label: "other", score: score - 0.4 },
 ];
 
-const withEmbedding = (scores: Score[], ms = 1) => ({ scores, ms, embedding: [1, 0] });
+const withEmbedding = (scores: Score[], ms = 1, embedding: readonly number[] = [1, 0]) => ({
+  scores,
+  ms,
+  embedding: [...embedding],
+});
+
+/** One-hot embedding so distinct stub images never look like duplicates. */
+const oneHot = (index: number, size = 16): number[] =>
+  Array.from({ length: size }, (_, position) => (position === index ? 1 : 0));
 
 const MIXED_SCORES: Score[] = [
   { label: "animals", score: 0.2 },
@@ -72,19 +80,27 @@ describe("sortArchive", () => {
   test("sorts images by the highest score, dedupes names and skips non-images", async () => {
     const input = await makeArchive([
       { name: "album/cat.jpg", data: "cat" },
-      { name: "other/cat.jpg", data: "cat" },
+      { name: "other/cat.jpg", data: "cat-copy" },
       { name: "album/notes.txt", data: "ignore me" },
       { name: "album/dog.png", data: "dog" },
     ]);
     const progress: ArchiveProgress[] = [];
+    const embeddings: Record<string, number[]> = {
+      cat: [1, 0, 0],
+      "cat-copy": [0, 1, 0],
+      dog: [0, 0, 1],
+    };
     const result = await sortArchive(
       input,
       ["animals", "people", "nature"],
-      async (image) =>
-        (await image.text()) === "cat"
+      async (image) => {
+        const text = await image.text();
+
+        return text.startsWith("cat")
           ? // Intentionally not sorted by score: the sorter must pick the maximum.
-            withEmbedding(MIXED_SCORES)
-          : withEmbedding(scoresFor("nature", 0.8)),
+            withEmbedding(MIXED_SCORES, 1, embeddings[text])
+          : withEmbedding(scoresFor("nature", 0.8), 1, embeddings[text]);
+      },
       { onProgress: (next) => progress.push(next) },
     );
     expect(result.fileName).toBe("photos-sorted.zip");
@@ -317,12 +333,19 @@ describe("sortArchive", () => {
     );
     const calls: Blob[][] = [];
     const progress: ArchiveProgress[] = [];
+    let classified = 0;
     const classifyBatch: ClassifyBatch = async (images, labels) => {
       calls.push(images);
       expect(labels).toEqual(["people", "nature"]);
 
       return Promise.all(
-        images.map(async (image) => withEmbedding(scoresFor(await image.text(), 0.9), 2)),
+        images.map(async (image) => {
+          const embedding = oneHot(classified);
+
+          classified += 1;
+
+          return withEmbedding(scoresFor(await image.text(), 0.9), 2, embedding);
+        }),
       );
     };
 
@@ -355,12 +378,19 @@ describe("sortArchive", () => {
       names.map((name, index) => ({ name: sources[index], data: name })),
     );
     const calls: string[][] = [];
+    let classified = 0;
     const classifyBatch: ClassifyBatch = async (images) => {
       const texts = await Promise.all(images.map((image) => image.text()));
 
       calls.push(texts);
 
-      return texts.map((text) => withEmbedding(scoresFor(text, 0.9), 1));
+      return texts.map((text) => {
+        const embedding = oneHot(classified);
+
+        classified += 1;
+
+        return withEmbedding(scoresFor(text, 0.9), 1, embedding);
+      });
     };
     const progress: ArchiveProgress[] = [];
 
@@ -429,12 +459,19 @@ describe("sortArchive", () => {
       { name: sources[4], data: "four" },
     ]);
     const calls: string[][] = [];
+    let classified = 0;
     const classifyBatch: ClassifyBatch = async (images) => {
       const texts = await Promise.all(images.map((image) => image.text()));
 
       calls.push(texts);
 
-      return texts.map((text) => withEmbedding(scoresFor(text, 0.9), 1));
+      return texts.map((text) => {
+        const embedding = oneHot(classified);
+
+        classified += 1;
+
+        return withEmbedding(scoresFor(text, 0.9), 1, embedding);
+      });
     };
     const progress: ArchiveProgress[] = [];
 

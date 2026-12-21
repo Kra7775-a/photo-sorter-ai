@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { PHOTO_ARCHIVE_PROFILE, profilesForPreset } from "./profiles";
+import { DOCUMENT_SCAN_PROFILE, PHOTO_ARCHIVE_PROFILE, profilesForPreset } from "./profiles";
 import type { CategoryProfile } from "./types";
 
 const LABELS = ["people", "food", "animals", "nature", "architecture", "art", "transport"];
@@ -21,6 +21,29 @@ describe("PHOTO_ARCHIVE_PROFILE", () => {
     expect(PHOTO_ARCHIVE_PROFILE.hints).toHaveLength(PHOTO_ARCHIVE_PROFILE.labels.length);
 
     for (const hint of PHOTO_ARCHIVE_PROFILE.hints) {
+      expect(hint.length).toBeGreaterThan(0);
+      expect(hint).toMatch(/^[a-z ,]+$/);
+    }
+  });
+});
+
+const DOCUMENT_LABELS = ["documents", "screenshots", "receipts", "handwritten", "photographs"];
+
+const DOCUMENT_HINTS = [
+  "scanned paper, certificates, forms with printed text",
+  "computer screen captures with interface",
+  "receipts, invoices and tickets with numbers",
+  "handwritten notes and letters",
+  "camera photos of people, animals, objects and scenes",
+];
+
+describe("DOCUMENT_SCAN_PROFILE", () => {
+  test("has the five exact labels and one aligned non-empty English hint per label", () => {
+    expect(DOCUMENT_SCAN_PROFILE.labels).toEqual(DOCUMENT_LABELS);
+    expect(DOCUMENT_SCAN_PROFILE.hints).toEqual(DOCUMENT_HINTS);
+    expect(DOCUMENT_SCAN_PROFILE.hints).toHaveLength(DOCUMENT_SCAN_PROFILE.labels.length);
+
+    for (const hint of DOCUMENT_SCAN_PROFILE.hints) {
       expect(hint.length).toBeGreaterThan(0);
       expect(hint).toMatch(/^[a-z ,]+$/);
     }
@@ -56,5 +79,20 @@ describe("profilesForPreset", () => {
     const food = result.find((profile) => profile.label === "food");
     expect(food?.exampleIds).toEqual([]);
     expect(food?.updatedAt).toBe(99);
+  });
+
+  test("keeps learned example ids for documents when applying the document preset", () => {
+    const existing: CategoryProfile[] = [
+      { label: "documents", hint: "stale hint", exampleIds: ["d1", "d2"], updatedAt: 5 },
+    ];
+
+    const result = profilesForPreset(DOCUMENT_SCAN_PROFILE, existing, 99);
+
+    expect(result.map((profile) => profile.label)).toEqual([...DOCUMENT_LABELS]);
+    expect(result.map((profile) => profile.hint)).toEqual(DOCUMENT_HINTS);
+
+    const documents = result.find((profile) => profile.label === "documents");
+    expect(documents?.exampleIds).toEqual(["d1", "d2"]);
+    expect(documents?.updatedAt).toBe(5);
   });
 });

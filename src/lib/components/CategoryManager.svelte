@@ -10,6 +10,7 @@
     type SavedPreset,
   } from "../categories/presets";
   import {
+    DOCUMENT_SCAN_PROFILE,
     PHOTO_ARCHIVE_PROFILE,
     profilesForPreset,
     type CategoryProfileSet,
@@ -37,11 +38,31 @@
     examples: number;
   };
 
+  type BuiltInPresetId = "photo" | "documents";
+
+  const BUILT_IN_PRESETS: Record<
+    BuiltInPresetId,
+    { name: string; description: string; set: CategoryProfileSet }
+  > = {
+    photo: {
+      name: "Photo archive",
+      description: "People, food, animals, nature, architecture, art and transport.",
+      set: PHOTO_ARCHIVE_PROFILE,
+    },
+    documents: {
+      name: "Documents & scans",
+      description: "Documents, screenshots, receipts, handwritten notes and photographs.",
+      set: DOCUMENT_SCAN_PROFILE,
+    },
+  };
+  const BUILT_IN_PRESET_ORDER: readonly BuiltInPresetId[] = ["photo", "documents"];
+
   const inputClass = `${textFieldVariants({})} min-w-0`;
   let rows = $state<Row[]>([]);
   let store: CategoryStore | null = null;
   let error = $state<string | null>(null);
-  let confirmPreset = $state(false);
+  let presetDialogOpen = $state(false);
+  let presetChoice = $state<BuiltInPresetId>("photo");
   let presets = $state<SavedPreset[]>([]);
   let saveDialogOpen = $state(false);
   let presetName = $state("");
@@ -201,9 +222,14 @@
     }
   }
 
-  /** The built-in photo-archive preset uses the same path as saved presets. */
+  /** Built-in presets use the same path as saved presets; opening resets to photo archive. */
+  function openPresetDialog(): void {
+    presetChoice = "photo";
+    presetDialogOpen = true;
+  }
+
   async function applyPreset(): Promise<void> {
-    await writePresetSet(PHOTO_ARCHIVE_PROFILE, () => (confirmPreset = false));
+    await writePresetSet(BUILT_IN_PRESETS[presetChoice].set, () => (presetDialogOpen = false));
   }
 
   function openSaveDialog(): void {
@@ -253,9 +279,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 class="text-sm font-medium text-ink">Categories</h2>
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="soft" onclick={() => (confirmPreset = true)}
-        >Use photo-archive preset</Button
-      >
+      <Button size="sm" variant="soft" onclick={openPresetDialog}>Use preset…</Button>
       <Button size="sm" variant="soft" onclick={openSaveDialog}>Save current as preset</Button>
       <Button size="sm" onclick={addCategory}>+ Add category</Button>
     </div>
@@ -294,16 +318,37 @@
     </div>
   {/if}
 
-  <Dialog bind:open={confirmPreset} size="sm">
+  <Dialog bind:open={presetDialogOpen} size="sm">
     {#snippet title()}Replace categories?{/snippet}
     {#snippet description()}
-      Replaces the labels and hints with the photo-archive preset. Learned examples for labels that
+      Replaces the labels and hints with the selected preset. Learned examples for labels that
       remain are kept.
     {/snippet}
-    <Button size="sm" variant="soft" class="mr-2" onclick={() => (confirmPreset = false)}
-      >Cancel</Button
-    >
-    <Button size="sm" tone="danger" onclick={() => void applyPreset()}>Confirm</Button>
+    <fieldset class="flex flex-col gap-2">
+      <legend class="sr-only">Preset</legend>
+      {#each BUILT_IN_PRESET_ORDER as id (id)}
+        {@const preset = BUILT_IN_PRESETS[id]}
+        <label
+          class="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-panel p-3 transition-colors focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-2 focus-within:ring-offset-canvas has-checked:border-accent has-checked:bg-accent-soft"
+        >
+          <input
+            type="radio"
+            name="built-in-preset"
+            value={id}
+            bind:group={presetChoice}
+            class="mt-0.5 size-4 shrink-0 accent-accent"
+          />
+          <span class="flex flex-col gap-0.5">
+            <span class="text-sm font-medium text-ink">{preset.name}</span>
+            <span class="text-xs text-ink-muted">{preset.description}</span>
+          </span>
+        </label>
+      {/each}
+    </fieldset>
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="soft" onclick={() => (presetDialogOpen = false)}>Cancel</Button>
+      <Button size="sm" onclick={() => void applyPreset()}>Confirm</Button>
+    </div>
   </Dialog>
 
   <Dialog bind:open={saveDialogOpen} size="sm">

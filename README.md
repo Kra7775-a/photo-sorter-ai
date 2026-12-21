@@ -166,6 +166,13 @@ You can select a `.zip` instead of individual photos. The archive is read one fi
 - photos are placed into folders named after the category (`people/`, `nature/`, …);
 - uncertain photos go to `review/` instead of a likely-wrong category: when the top score is
   below `0.55` or the gap to the runner-up is below `0.15`;
+- exact duplicates (identical SHA-256 of the bytes) and near-duplicates (embedding cosine at or
+  above `0.97`) are kept but written under `duplicates/` with the usual ` (2)` suffix. The report
+  row keeps `candidate`, `score` and `margin`, sets `category` to `duplicates`, keeps status
+  `sorted` so counts stay consistent, and puts `exact duplicate of <original archived_name>` or
+  `near-duplicate of <original archived_name>` into `error`;
+- photos routed to `review/` are exempt from duplicate detection: neither a review photo nor its
+  lookalike is moved to `duplicates/`, so review items are never lost;
 - only the file name is used; the original directories inside the archive are not preserved;
 - duplicate names get a ` (2)`, ` (3)` suffix;
 - `report.csv` at the root has a UTF-8 BOM and CRLF line endings; its header is
@@ -231,6 +238,13 @@ deterministic order. An empty library shows a "Sort a ZIP first" state, and a qu
 with no hits shows an explicit no-match state. Thumbnails are object URLs scoped to
 the page and revoked when the results change or the page closes.
 
+Capture dates come from EXIF (`DateTimeOriginal`, then `CreateDate`, then
+`ModifyDate`), together with camera, GPS and pixel size when present. Days are grouped
+in the viewer's local time zone, so a photo taken near midnight can land on the
+neighboring day for viewers in another zone. A **Duplicates** toggle clusters the index
+by embedding similarity and shows each group with its count; the app never deletes the
+original files.
+
 The index lives in the same shared IndexedDB database (version 5) as profiles and
 review data; queries and thumbnails stay on the device and a guest visit makes zero
 `/api` requests.
@@ -250,10 +264,17 @@ profile but keeps the correction history. The plain label list is still availabl
 **Advanced: edit labels as text**. Every label change calls `app.updateLabels`, so sync settings
 keep a plain `string[]` and never carry hints or examples.
 
-The opt-in **Use photo-archive preset** button applies the seven labels and English hints measured
-for photo archives after a **Replace categories?** confirmation. Cancel leaves everything as it was;
-confirming overwrites every label's hint, keeps learned example counts for labels that remain and
-leaves unused profiles in the local store. Nothing is uploaded or sent to the server.
+The opt-in **Use preset…** button offers two built-in sets after a **Replace categories?**
+confirmation: **Photo archive** (the seven labels and English hints measured for photo archives) and
+**Documents & scans** (`documents`, `screenshots`, `receipts`, `handwritten`, `photographs` for
+certificates, scans and text-heavy images). Cancel leaves everything as it was; confirming
+overwrites every label's hint, keeps learned example counts for labels that remain and leaves
+unused profiles in the local store. Nothing is uploaded or sent to the server.
+
+Measured on 200 certificate images (8 forms, 5 formats, 5 resolutions): with **Documents & scans**
+140 of 160 decodable images land in `documents` and 7 of 8 forms are fully consistent; one form is
+consistently read as `screenshots`, and 40 TIFF files are skipped. Narrowing the hints did not
+change that, so the misread form is a model confusion, best fixed by one review correction.
 
 Profiles live in the shared IndexedDB (version 5) as `{ label, hint, exampleIds, updatedAt }`.
 A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
@@ -320,8 +341,11 @@ src/
   lib/pages/              page components rendered by the route wrappers
   lib/library/
     search.ts             cosine ranking and "find similar" + tests
-    store.ts, types.ts    photoIndex store (IndexedDB v4) and record shape
-    indexer.ts            captures embeddings/thumbnails while sorting
+    store.ts, types.ts    photoIndex store (IndexedDB v5) and record shape
+    indexer.ts            captures embeddings/thumbnails/EXIF while sorting
+    exif.ts               capture date, camera, GPS and size from image metadata
+    grouping.ts           day groups, year/camera filters and duplicate clusters
+    duplicates.ts         exact-hash and near-duplicate grouping
     quantize.ts, thumbnail.ts  local embedding and thumbnail helpers + tests
   lib/app/
     controller.ts         auth/sync/labels/ZIP orchestration + tests
@@ -354,6 +378,8 @@ src/
   lib/archive/
     naming.ts             safe names, deduplication, report.csv + tests
     sort.ts               read ZIP → classify → new ZIP + tests
+    duplicates.ts         per-run near/exact duplicate tracker + tests
+    zip-loader.ts         lazy, cached zip.js module loader
 tests/
   e2e/                    Playwright flows + visual regression
   fixtures/               ZIP/JPEG fixtures

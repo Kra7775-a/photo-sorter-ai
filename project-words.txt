@@ -1,6 +1,7 @@
 Aceternity
 evenodd
 EXIF
+exifr
 Geifman
 MobileCLIP
 ONNX

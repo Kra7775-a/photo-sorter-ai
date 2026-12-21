@@ -20,6 +20,18 @@ export const PHOTO_ARCHIVE_PROFILE: CategoryProfileSet = {
   ],
 };
 
+/** The document-scan category set for scanned paper, screens and receipts. */
+export const DOCUMENT_SCAN_PROFILE: CategoryProfileSet = {
+  labels: ["documents", "screenshots", "receipts", "handwritten", "photographs"],
+  hints: [
+    "scanned paper, certificates, forms with printed text",
+    "computer screen captures with interface",
+    "receipts, invoices and tickets with numbers",
+    "handwritten notes and letters",
+    "camera photos of people, animals, objects and scenes",
+  ],
+};
+
 /** Builds one profile per preset label, keeping learned data for labels that remain. */
 export function profilesForPreset(
   set: CategoryProfileSet,

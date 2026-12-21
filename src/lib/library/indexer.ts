@@ -8,6 +8,7 @@ import {
   type SortArchiveResult,
 } from "../archive/sort";
 import type { ReviewDraft } from "../review/types";
+import { readExifTags } from "./exif";
 import { quantizeEmbedding } from "./quantize";
 import { makeThumbnail } from "./thumbnail";
 import type { IndexedPhoto } from "./types";
@@ -61,6 +62,7 @@ export function createIndexedSortWriter(deps: IndexedSortWriterDeps): IndexedSor
       const records = await Promise.all(
         batch.map(async (item): Promise<IndexedPhoto> => {
           const thumbnail = item.image === undefined ? undefined : await makeThumbnail(item.image);
+          const exif = item.image === undefined ? {} : await readExifTags(item.image);
 
           return {
             id: `${item.runId}:${item.archivedName}`,
@@ -73,6 +75,7 @@ export function createIndexedSortWriter(deps: IndexedSortWriterDeps): IndexedSor
             embedding: quantizeEmbedding(item.embedding),
             thumbnail,
             createdAt: item.createdAt,
+            ...exif,
           };
         }),
       );

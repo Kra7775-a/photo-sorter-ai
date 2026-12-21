@@ -12,6 +12,12 @@ export type IndexedPhoto = {
   embedding: Int8Array;
   thumbnail?: Blob;
   createdAt: number;
+  /** Optional EXIF-derived fields; absent when the format or file has no metadata. */
+  takenAt?: number;
+  camera?: string;
+  gps?: { latitude: number; longitude: number };
+  width?: number;
+  height?: number;
 };
 
 /** Schema owned by the library slice; stores owned by other slices are opaque here. */
