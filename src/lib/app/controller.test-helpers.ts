@@ -30,6 +30,7 @@ export function deferred<T>() {
 export function harness(
   initial: {
     storedPref?: boolean;
+    storedFaces?: boolean;
     storedLabels?: string;
     cookie?: string;
     sharedInbox?: SharedFileDeps;
@@ -38,6 +39,9 @@ export function harness(
   const values = new Map<string, string>();
   if (initial.storedPref === true) {
     values.set("photo-sorter-sync-enabled", "true");
+  }
+  if (initial.storedFaces === true) {
+    values.set("photo-sorter-detect-faces", "true");
   }
   values.set("photo-sorter-labels", initial.storedLabels ?? "");
   let cookie = initial.cookie ?? "";
@@ -139,6 +143,8 @@ export function harness(
   const putIndexedPhotos = mock<NonNullable<AppControllerDeps["putIndexedPhotos"]>>(
     async () => undefined,
   );
+  const detectFaces = mock<NonNullable<AppControllerDeps["detectFaces"]>>(async () => []);
+  const putFaces = mock<NonNullable<AppControllerDeps["putFaces"]>>(async () => undefined);
   const allIndexedPhotos = mock<NonNullable<AppControllerDeps["allIndexedPhotos"]>>(async () => []);
   const corrections = mock<CategoryStore["corrections"]>(async () => []);
   const snapshots: AppSnapshot[] = [];
@@ -149,6 +155,8 @@ export function harness(
     createEngine,
     sortArchive,
     putIndexedPhotos,
+    detectFaces,
+    putFaces,
     allIndexedPhotos,
     createUrl: (blob) => `blob:${blob.size}`,
     revokeUrl: () => undefined,
@@ -195,6 +203,8 @@ export function harness(
     embedText,
     sortArchive,
     putIndexedPhotos,
+    detectFaces,
+    putFaces,
     allIndexedPhotos,
     corrections,
     createSyncController,

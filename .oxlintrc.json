@@ -31,7 +31,11 @@
         "src/lib/model/engine.ts",
         "src/lib/model/worker.ts",
         "src/lib/library/duplicate-search.ts",
-        "src/lib/library/duplicates.worker.ts"
+        "src/lib/library/duplicates.worker.ts",
+        "src/lib/faces/client.ts",
+        "src/lib/faces/cluster-client.ts",
+        "src/lib/faces/cluster.worker.ts",
+        "src/lib/faces/worker.ts"
       ],
       "rules": {
         "unicorn/require-post-message-target-origin": "off"

@@ -22,6 +22,8 @@ describe("emptyAppSnapshot", () => {
         archiveResult: null,
         archiveBusy: false,
         busy: false,
+        detectFaces: false,
+        faces: { done: 0, total: 0, skipped: 0, error: null },
       },
       account: { email: null, syncEnabled: false, busy: false, error: null },
       syncNotice: null,

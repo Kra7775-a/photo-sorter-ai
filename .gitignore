@@ -30,6 +30,9 @@ dev-dist
 # SvelteKit generated files
 .svelte-kit
 
+# Human face models copied from node_modules by `prepare`
+static/models/human
+
 # Test coverage
 coverage
 

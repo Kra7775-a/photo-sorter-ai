@@ -1,6 +1,7 @@
 import type { sortArchive } from "../archive/sort";
 import type { CorrectionInsight } from "../categories/insights";
 import type { openCategoryStore } from "../categories/store";
+import type { FaceQueueDeps, FaceProgress } from "../faces/queue";
 import type { allIndexedPhotos, putIndexedPhotos } from "../library/store";
 import type { IndexedPhoto } from "../library/types";
 import type { createEngine } from "../model/engine";
@@ -36,7 +37,7 @@ export type AppAccountSnapshot = {
 
 export type AppSnapshot = {
   labelsText: string;
-  sorter: SorterSnapshot;
+  sorter: SorterSnapshot & { detectFaces: boolean; faces: FaceProgress };
   account: AppAccountSnapshot;
   syncNotice: string | null;
   recordError: string | null;
@@ -78,6 +79,8 @@ export type AppControllerDeps = SharedFileDeps & {
   createEngine: typeof createEngine;
   sortArchive: typeof sortArchive;
   putIndexedPhotos?: typeof putIndexedPhotos;
+  detectFaces?: FaceQueueDeps["detect"];
+  putFaces?: FaceQueueDeps["put"];
   /** Injectable for tests; defaults to the real local photo index. */
   allIndexedPhotos?: typeof allIndexedPhotos;
   createUrl: (blob: Blob) => string;
@@ -104,6 +107,7 @@ export type AppController = {
   signOut(): Promise<void>;
   deleteAccount(password: string): Promise<void>;
   setSync(next: boolean): Promise<void>;
+  setDetectFaces(next: boolean): void;
   updateLabels(next: string): void;
   handleFiles(files: readonly File[]): Promise<void>;
   consumeSharedFiles(): Promise<number>;
@@ -140,7 +144,11 @@ export function emptySorterSnapshot(): SorterSnapshot {
 export function emptyAppSnapshot(): AppSnapshot {
   return {
     labelsText: DEFAULT_LABELS.join("\n"),
-    sorter: emptySorterSnapshot(),
+    sorter: {
+      ...emptySorterSnapshot(),
+      detectFaces: false,
+      faces: { done: 0, total: 0, skipped: 0, error: null },
+    },
     account: { email: null, syncEnabled: false, busy: false, error: null },
     syncNotice: null,
     recordError: null,

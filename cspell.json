@@ -19,6 +19,7 @@
     "**/.agents/**",
     "**/test-results/**",
     "**/playwright-report/**",
+    "static/models/**",
     "bun.lock",
     "**/*.png",
     "**/*.jpg",

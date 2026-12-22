@@ -7,7 +7,7 @@
     "#shared/counts": "./shared/types.ts"
   },
   "scripts": {
-    "prepare": "svelte-kit sync || echo ''",
+    "prepare": "svelte-kit sync && bun scripts/copy-human-models.ts || echo ''",
     "dev": "bun vite",
     "dev:all": "bun scripts/dev-all.ts",
     "dev:server": "bun --watch server/main.ts",
@@ -47,6 +47,7 @@
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/ibm-plex-sans": "5.3.0",
     "@huggingface/transformers": "4.3.2",
+    "@vladmandic/human": "3.3.6",
     "@zip.js/zip.js": "2.25.0",
     "better-auth": "1.7.27",
     "bits-ui": "2.22.0",

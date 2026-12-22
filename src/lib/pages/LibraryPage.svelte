@@ -3,6 +3,8 @@
 
   import { getAppContext } from "../app/context";
   import AppHeader from "../components/AppHeader.svelte";
+  import PersonCard from "../components/PersonCard.svelte";
+  import { createPeopleView } from "../faces/people.svelte";
   import { createDuplicateSearch } from "../library/duplicate-search";
   import { captureYear, clusterDuplicates, filterLibrary, groupByDay } from "../library/grouping";
   import Alert from "../ui/Alert.svelte";
@@ -32,6 +34,7 @@
   let duplicateRun = 0;
 
   const duplicateSearch = createDuplicateSearch();
+  const peopleView = createPeopleView(() => photos);
 
   // Filter options come from the whole index, not from the current results.
   const years = $derived(
@@ -49,14 +52,25 @@
     ].sort(),
   );
 
-  const filtersActive = $derived(yearFilter !== ALL || cameraFilter !== ALL);
+  const photosById = $derived(new Map(photos.map((photo) => [photo.id, photo])));
+
+  const filtersActive = $derived(
+    yearFilter !== ALL || cameraFilter !== ALL || peopleView.selected.length > 0,
+  );
   // Filters apply to the timeline and to semantic search / similar results alike.
-  const visible = $derived(
+  const filtered = $derived(
     filterLibrary(shown, {
       year: yearFilter === ALL ? undefined : Number(yearFilter),
       camera: cameraFilter === ALL ? undefined : cameraFilter,
     }),
   );
+  // Person chips narrow the year/camera result further, so search stays combined.
+  const visible = $derived(
+    peopleView.selected.length === 0
+      ? filtered
+      : filtered.filter((photo) => peopleView.photoIds.has(photo.id)),
+  );
+
   const groups = $derived(groupByDay(visible));
   const grouped = $derived(mode === "all" && !duplicatesOnly);
   // Only the duplicate view pays for the O(n²) comparison, and only over the
@@ -74,7 +88,7 @@
         : mode === "search"
           ? `No photos matched “${query.trim()}”. Try a different phrase.`
           : "No photos to show."
-      : "No photos match the selected year and camera.",
+      : "No photos match the selected filters.",
   );
 
   const deskLink =
@@ -84,6 +98,16 @@
   const filterSelect =
     "mt-2 h-11 min-w-40 rounded-md border border-line bg-canvas px-3 text-sm text-ink outline-none transition-colors hover:border-accent-line focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
   const photoGrid = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
+  const toggleClass = (active: boolean): string =>
+    `inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+      active ? "bg-accent-soft text-ink hover:bg-accent-line" : "text-accent hover:bg-accent-soft"
+    }`;
+  const chipClass = (active: boolean): string =>
+    `inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+      active
+        ? "border-accent-line bg-accent-soft text-ink"
+        : "border-line bg-panel text-ink-muted hover:border-accent-line hover:text-ink"
+    }`;
   const thumbAttrs = {
     alt: "",
     loading: "lazy" as const,
@@ -93,6 +117,7 @@
 
   // Object URLs are cached per photo id: a filter change keeps the URLs of
   // cards that stay visible and revokes only the ones that left the view.
+  // Person representatives share the cache so one photo never gets two URLs.
   const urlCache = new Map<string, string>();
 
   $effect(() => {
@@ -105,6 +130,16 @@
       wanted.add(photo.id);
       if (!urlCache.has(photo.id)) {
         urlCache.set(photo.id, URL.createObjectURL(photo.thumbnail));
+      }
+    }
+    for (const id of peopleView.previewIds) {
+      const thumbnail = photosById.get(id)?.thumbnail;
+      if (thumbnail === undefined) {
+        continue;
+      }
+      wanted.add(id);
+      if (!urlCache.has(id)) {
+        urlCache.set(id, URL.createObjectURL(thumbnail));
       }
     }
     for (const [id, url] of urlCache) {
@@ -160,6 +195,7 @@
 
   onDestroy(() => {
     duplicateSearch.dispose();
+    peopleView.dispose();
     for (const url of urlCache.values()) {
       URL.revokeObjectURL(url);
     }
@@ -232,6 +268,7 @@
   function clearFilters(): void {
     yearFilter = ALL;
     cameraFilter = ALL;
+    peopleView.clearSelection();
   }
 
   function toggleDuplicates(): void {
@@ -359,17 +396,87 @@
       {/if}
       <button
         type="button"
-        class={`inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
-          duplicatesOnly
-            ? "bg-accent-soft text-ink hover:bg-accent-line"
-            : "text-accent hover:bg-accent-soft"
-        }`}
+        class={toggleClass(duplicatesOnly)}
         aria-pressed={duplicatesOnly}
         onclick={toggleDuplicates}
       >
         Duplicates
       </button>
+      <button
+        type="button"
+        class={toggleClass(peopleView.enabled)}
+        aria-pressed={peopleView.enabled}
+        onclick={() => peopleView.toggle()}
+      >
+        People
+      </button>
     </div>
+
+    {#if peopleView.enabled}
+      <section class="flex flex-col gap-4" aria-labelledby="people-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="people-heading" class="font-display text-lg leading-snug font-medium text-ink">
+            People
+          </h2>
+          {#if peopleView.selected.length > 0}
+            <Button
+              variant="ghost"
+              size="md"
+              class="min-h-11"
+              onclick={() => peopleView.clearSelection()}>Clear people</Button
+            >
+          {/if}
+        </div>
+
+        {#if peopleView.clustering}
+          <Card padding="sm">
+            <p class="text-sm leading-relaxed text-ink-muted" role="status">Grouping faces…</p>
+          </Card>
+        {:else if peopleView.error !== null}
+          <Alert tone="danger" role="alert">{peopleView.error}</Alert>
+        {:else if peopleView.groups.length === 0}
+          <Card padding="sm">
+            <p class="text-sm leading-relaxed text-ink-muted">
+              No faces found yet. Turn on “Detect people” before sorting a ZIP and faces will be
+              grouped here.
+            </p>
+          </Card>
+        {:else}
+          {#if peopleView.named.length > 0}
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by person">
+              {#each peopleView.named as person (person.id)}
+                <button
+                  type="button"
+                  class={chipClass(peopleView.selected.includes(person.id))}
+                  aria-pressed={peopleView.selected.includes(person.id)}
+                  onclick={() => peopleView.togglePerson(person.id)}
+                >
+                  {person.name}
+                </button>
+              {/each}
+            </div>
+          {/if}
+
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {#each peopleView.groups as group (group.key)}
+              <li class="min-w-0">
+                <PersonCard
+                  label={group.label}
+                  faceCount={group.faceCount}
+                  photoCount={group.photoIds.length}
+                  previewUrl={peopleView.preview(group, previews)}
+                  name={group.person?.name ?? ""}
+                  targets={peopleView.targets(group)}
+                  onName={(name) => void peopleView.rename(group, name)}
+                  onMerge={(targetId) => void peopleView.merge(group, targetId)}
+                  onDelete={() => void peopleView.remove(group)}
+                />
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    {/if}
 
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
       {#if mode !== "all"}

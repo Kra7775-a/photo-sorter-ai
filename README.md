@@ -245,9 +245,25 @@ neighboring day for viewers in another zone. A **Duplicates** toggle clusters th
 by embedding similarity and shows each group with its count; the app never deletes the
 original files.
 
-The index lives in the same shared IndexedDB database (version 5) as profiles and
+The index lives in the same shared IndexedDB database (version 6) as profiles and
 review data; queries and thumbnails stay on the device and a guest visit makes zero
 `/api` requests.
+
+### People and faces
+
+The **Detect people** switch on `/app` is off by default. When it is on, every sorted
+photo also goes through a local face detector and descriptor model (Human) in its own
+worker, with at most two detections in flight and a bounded waiting queue; faces that
+cannot be processed in time are counted as skipped. A failure is reported once and never
+aborts the sort. Models are self-hosted and cached by the service worker after first use.
+
+`/library` can then cluster those descriptors into people (union-find over cosine
+similarity, computed in a worker). Each cluster card shows a preview, its counts and a
+name field; naming stores the person locally, merging moves every member into the target,
+and deleting a grouping removes only the grouping, never the photos. Named people appear
+as chips: one chip filters to that person, two or more keep only photos containing all of
+them, combined with the year, camera and semantic filters. Descriptors, names and clusters
+stay in this browser and are never uploaded.
 
 ### Why English labels
 
@@ -276,7 +292,7 @@ Measured on 200 certificate images (8 forms, 5 formats, 5 resolutions): with **D
 consistently read as `screenshots`, and 40 TIFF files are skipped. Narrowing the hints did not
 change that, so the misread form is a model confusion, best fixed by one review correction.
 
-Profiles live in the shared IndexedDB (version 5) as `{ label, hint, exampleIds, updatedAt }`.
+Profiles live in the shared IndexedDB (version 6) as `{ label, hint, exampleIds, updatedAt }`.
 A non-empty hint adds one prompt per label, `a photo of <label>, <hint>`, alongside the four
 base prompts; an empty hint reproduces the old embeddings exactly. Moving an uncertain photo
 from its suggested category to another one in `/review` records a correction and adds its item
@@ -341,7 +357,7 @@ src/
   lib/pages/              page components rendered by the route wrappers
   lib/library/
     search.ts             cosine ranking and "find similar" + tests
-    store.ts, types.ts    photoIndex store (IndexedDB v5) and record shape
+    store.ts, types.ts    photoIndex store (IndexedDB v6) and record shape
     indexer.ts            captures embeddings/thumbnails/EXIF while sorting
     exif.ts               capture date, camera, GPS and size from image metadata
     grouping.ts           day groups, year/camera filters and duplicate clusters

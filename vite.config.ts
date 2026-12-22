@@ -29,7 +29,9 @@ export default defineConfig({
           swSrc: "src/sw.ts",
           globStrict: false,
           globPatterns: ["client/**/*"],
-          globIgnores: ["**/*.wasm"],
+          // The ORT wasm and the Human face models are runtime-cached: they are
+          // large and only needed when the matching feature is used.
+          globIgnores: ["**/*.wasm", "**/models/human/**"],
         },
         manifest: {
           name: "AI Photo Sorter",

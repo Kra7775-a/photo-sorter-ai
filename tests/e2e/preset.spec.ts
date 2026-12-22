@@ -51,7 +51,7 @@ function readStoredHint(page: Page, label: string): Promise<string | undefined> 
   return page.evaluate(
     (label) =>
       new Promise<string | undefined>((resolve, reject) => {
-        const request = indexedDB.open("photo-sorter-sync", 5);
+        const request = indexedDB.open("photo-sorter-sync", 6);
         request.onerror = () => reject(request.error ?? new Error("open failed"));
         request.onsuccess = () => {
           const db = request.result;
@@ -75,7 +75,7 @@ async function seedLearning(page: Page, label: string, exampleId: string): Promi
   await page.evaluate(
     ({ label, exampleId }) =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open("photo-sorter-sync", 5);
+        const request = indexedDB.open("photo-sorter-sync", 6);
         request.onerror = () => reject(request.error ?? new Error("open failed"));
         request.onsuccess = () => {
           const db = request.result;
@@ -118,7 +118,7 @@ function readLearning(page: Page, label: string): Promise<LearningState> {
   return page.evaluate(
     (label) =>
       new Promise<LearningState>((resolve, reject) => {
-        const request = indexedDB.open("photo-sorter-sync", 5);
+        const request = indexedDB.open("photo-sorter-sync", 6);
         request.onerror = () => reject(request.error ?? new Error("open failed"));
         request.onsuccess = () => {
           const db = request.result;

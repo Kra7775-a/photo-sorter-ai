@@ -15,6 +15,8 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheEntry[] 
 precacheAndRoute(self.__WB_MANIFEST);
 
 registerRoute(/\.wasm$/, new CacheFirst({ cacheName: "ort-wasm" }));
+// Face models are too large to precache; keep them for offline detection after first use.
+registerRoute(/\/models\/human\//, new CacheFirst({ cacheName: "human-models" }));
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);

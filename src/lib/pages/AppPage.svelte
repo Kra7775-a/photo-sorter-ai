@@ -12,6 +12,7 @@
   import SourcePicker from "../components/SourcePicker.svelte";
   import Alert from "../ui/Alert.svelte";
   import Card from "../ui/Card.svelte";
+  import Switch from "../ui/Switch.svelte";
 
   const { app, view: readView } = getAppContext();
   let view = $derived(readView());
@@ -64,6 +65,14 @@
     onFiles={(files) => void app.handleFiles(files)}
     onArchive={(file) => void app.handleArchive(file)}
   />
+  <Card padding="sm">
+    <Switch
+      checked={view.sorter.detectFaces}
+      label="Detect people"
+      description="Find faces while sorting and keep them on this device for grouping in the library."
+      onchange={(next) => app.setDetectFaces(next)}
+    />
+  </Card>
   <CategoryManager labelsText={view.labelsText} />
   <Card padding="sm">
     <h2 class="text-sm font-medium text-ink">Category insights</h2>
@@ -95,6 +104,17 @@
           caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
         />
       </div>
+      {#if view.sorter.detectFaces}
+        <p class="text-sm text-ink-muted tabular-nums" role="status">
+          Faces: {view.sorter.faces.done} / {view.sorter.faces.total}
+          {#if view.sorter.faces.skipped > 0}
+            · skipped {view.sorter.faces.skipped}
+          {/if}
+        </p>
+        {#if view.sorter.faces.error}
+          <Alert tone="danger" role="status">{view.sorter.faces.error}</Alert>
+        {/if}
+      {/if}
       {#if view.sorter.archiveRows.length > 0}
         <ArchiveLiveList rows={view.sorter.archiveRows} counts={view.sorter.archiveLiveCounts} />
       {/if}

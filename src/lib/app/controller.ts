@@ -1,4 +1,3 @@
-import { loadInsights, type CorrectionInsight } from "../categories/insights";
 import { createIndexedSortWriter } from "../library/indexer";
 import { putIndexedPhotos } from "../library/store";
 import type { LoadProgress, Prototypes } from "../model/protocol";
@@ -9,6 +8,8 @@ import type { RunStatus, SyncController } from "../sync/controller";
 import type { SyncStore } from "../sync/store";
 import type { SyncRun, SyncSettings } from "../sync/types";
 import { createAuthFlow } from "./auth";
+import { createFaces } from "./faces";
+import { createInsightsState } from "./insights";
 import { LABELS_STORAGE_KEY, readStoredLabels, sanitizeLabels } from "./labels";
 import { createLibraryQueries } from "./library";
 import { loadCategoryContext } from "./prototypes";
@@ -37,7 +38,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
   let runStatuses: Record<string, RunStatus> = {};
   let historyBusy = false;
   let reviewPending = 0;
-  let insights: CorrectionInsight[] = [];
   let sync: SyncController | null = null;
   let syncStore: SyncStore | null = null;
   let reviewStore: ReviewStore | null = null;
@@ -51,7 +51,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
   function emit(): void {
     deps.onSnapshot({
       labelsText,
-      sorter: sorterSnapshot,
+      sorter: { ...sorterSnapshot, ...faces.snapshot() },
       account: { ...account },
       syncNotice,
       recordError: errors.record,
@@ -59,13 +59,15 @@ export function createAppController(deps: AppControllerDeps): AppController {
       runStatuses,
       historyBusy,
       reviewPending,
-      insights,
+      insights: insights.current,
     });
   }
   const labels = (): string[] => sanitizeLabels(labelsText);
   const engine = deps.createEngine({ onProgress: (next) => progressSink?.(next) });
+  const insights = createInsightsState(deps.openCategoryStore, isStopped, emit);
+  const faces = createFaces(deps, deps.sortArchive, () => currentRunId, emit);
   const archiveWriter = createIndexedSortWriter({
-    sort: deps.sortArchive,
+    sort: faces.sort,
     runId: () => currentRunId,
     now: deps.now,
     put: deps.putIndexedPhotos ?? putIndexedPhotos,
@@ -99,17 +101,6 @@ export function createAppController(deps: AppControllerDeps): AppController {
     }
   }
 
-  // A failed local read must not interrupt the sorter or replace prior data.
-  const refreshInsights = async (): Promise<void> => {
-    try {
-      insights = await loadInsights(deps.openCategoryStore);
-    } catch {
-      return;
-    }
-    if (!isStopped()) {
-      emit();
-    }
-  };
   const auth = createAuthFlow({
     authClient: deps.authClient,
     cookie: deps.cookie,
@@ -130,7 +121,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     if (isStopped()) {
       return;
     }
-    await refreshInsights();
+    await insights.refresh();
     sync = deps.createSyncController({
       store,
       client: deps.syncClient,
@@ -205,6 +196,7 @@ export function createAppController(deps: AppControllerDeps): AppController {
     reviewStore?.close();
     engine.dispose();
     sorter.dispose();
+    faces.dispose();
   }
   async function setSync(next: boolean): Promise<void> {
     account.syncEnabled = next;
@@ -288,13 +280,14 @@ export function createAppController(deps: AppControllerDeps): AppController {
     signOut: auth.signOut,
     deleteAccount: auth.deleteAccount,
     setSync,
+    ...faces.actions,
     updateLabels,
     handleFiles,
     consumeSharedFiles: () => consumeSharedInbox(deps, errors, handleFiles, emit),
     handleArchive,
     deleteRun,
     loadDetails,
-    refreshInsights,
+    refreshInsights: () => insights.refresh(),
     ...createLibraryQueries((text) => engine.embedText(text)),
   };
 }
