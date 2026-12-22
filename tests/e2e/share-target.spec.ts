@@ -135,3 +135,45 @@ test("a shared photo reaches the built sorter with no /api requests", async ({ b
     await context.close();
   }
 });
+
+test("the built app sorts offline once the model is cached", async ({ browser }) => {
+  test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
+  test.setTimeout(600_000);
+
+  const context = await browser.newContext({ baseURL: BASE });
+  const page = await context.newPage();
+
+  try {
+    await page.goto("/app");
+    await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+      .toBe(true);
+
+    // One online sort warms the model, the wasm runtime and the lazy ZIP chunk.
+    await page
+      .locator('input[accept=".zip,application/zip"]')
+      .setInputFiles(resolve(ROOT, "tests/fixtures/portrait.zip"));
+    await expect(page.getByRole("link", { name: /^Download / }).first()).toBeVisible({
+      timeout: MODEL_TIMEOUT,
+    });
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+
+    await page
+      .locator('input[accept=".zip,application/zip"]')
+      .setInputFiles(resolve(ROOT, "tests/fixtures/portrait.zip"));
+    await expect(page.getByRole("link", { name: /^Download / }).first()).toBeVisible({
+      timeout: MODEL_TIMEOUT,
+    });
+  } finally {
+    await context.setOffline(false);
+    await context.close();
+  }
+});
