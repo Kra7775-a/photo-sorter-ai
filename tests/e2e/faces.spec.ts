@@ -223,4 +223,51 @@ test.describe("library people view", () => {
     ).toBeVisible();
     expect(apiRequests).toEqual([]);
   });
+
+  test("an opt-in sort detects a real face and stores its descriptor", async ({ page }) => {
+    test.skip(test.info().project.name !== "chromium-desktop", "desktop project only");
+    // First run downloads MobileCLIP and the local Human models.
+    test.setTimeout(600_000);
+    const apiRequests = watchApi(page);
+
+    await page.goto("/app");
+    await expect(page.getByRole("link", { name: "AI Photo Sorter" })).toBeVisible();
+    await page.getByRole("switch", { name: "Detect people" }).click();
+    await expect(page.getByRole("switch", { name: "Detect people" })).toBeChecked();
+
+    await page
+      .locator('input[accept=".zip,application/zip"]')
+      .setInputFiles("tests/fixtures/portrait.zip");
+    await expect(page.getByRole("link", { name: /^Download / })).toBeVisible({ timeout: 540_000 });
+
+    const stored = await page.evaluate(
+      () =>
+        new Promise<{ photoId: string; faceCount: number }[]>((resolve, reject) => {
+          const request = indexedDB.open("photo-sorter-sync");
+          request.onerror = () => reject(request.error ?? new Error("open failed"));
+          request.onsuccess = () => {
+            const db = request.result;
+            const tx = db.transaction("faces", "readonly");
+            const all = tx.objectStore("faces").getAll();
+            all.onsuccess = () => {
+              db.close();
+              resolve(
+                (all.result as { photoId: string; faces: unknown[] }[]).map((record) => ({
+                  photoId: record.photoId,
+                  faceCount: record.faces.length,
+                })),
+              );
+            };
+            all.onerror = () => {
+              db.close();
+              reject(all.error ?? new Error("read failed"));
+            };
+          };
+        }),
+    );
+
+    expect(stored.length).toBeGreaterThan(0);
+    expect(stored.some((record) => record.faceCount > 0)).toBe(true);
+    expect(apiRequests).toEqual([]);
+  });
 });

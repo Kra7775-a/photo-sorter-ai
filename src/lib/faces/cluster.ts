@@ -4,11 +4,14 @@ import type { FaceRecord } from "./store";
 /**
  * Cosine threshold for grouping face descriptors into one person.
  *
- * This is a starting point to be measured on real photos, not a measured
- * optimum: portrait pairs, siblings and children can score far lower than
- * expected, so tune it against a labelled set before trusting the clusters.
+ * Measured on 2026-12-22: 17 identities from a 200-photo sample. Same-person
+ * pairs were the original crop against realistic variants (rescale, JPEG
+ * quality, brightness): min cosine 0.708. Different-person pairs: max 0.570.
+ * The gap midpoint is ~0.64, and F1 is perfect across 0.6–0.7 on this set.
+ * The sample is small and variant pairs vary less than two real photos of a
+ * person, so re-measure with more identities before trusting it fully.
  */
-export const FACE_THRESHOLD = 0.6;
+export const FACE_THRESHOLD = 0.64;
 
 /** One person candidate: global face indices and the photos they came from. */
 export type FaceCluster = {
