@@ -78,9 +78,10 @@
     <p class="max-w-2xl text-base leading-relaxed text-ink-muted sm:col-span-8">
       The int8 MobileCLIP-B model is about 145 MB. It is downloaded from Hugging Face on first use
       and cached by the browser; inference then runs locally in a Web Worker and usually takes
-      hundreds of milliseconds per photo. The app shell and cached model keep working offline.
-      Accounts and metadata sync require the optional server, and sync stays off until you turn it
-      on yourself.
+      hundreds of milliseconds per photo. The app shell and cached model keep working offline. Large
+      archives take longer on phones; the batch size adapts to the device, the screen is kept awake
+      while sorting, and an estimate appears after the first batch. Accounts and metadata sync
+      require the optional server, and sync stays off until you turn it on yourself.
     </p>
   </section>
 </main>

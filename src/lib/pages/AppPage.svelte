@@ -10,12 +10,16 @@
   import PhotoList from "../components/PhotoList.svelte";
   import ProgressPanel from "../components/ProgressPanel.svelte";
   import SourcePicker from "../components/SourcePicker.svelte";
+  import { formatEta } from "../sorter/eta";
   import Alert from "../ui/Alert.svelte";
   import Card from "../ui/Card.svelte";
   import Switch from "../ui/Switch.svelte";
 
   const { app, view: readView } = getAppContext();
   let view = $derived(readView());
+  let etaText = $derived(
+    view.sorter.etaSeconds === null ? "" : ` · ${formatEta(view.sorter.etaSeconds)}`,
+  );
   let shareNotice = $state<string | null>(null);
 
   // Returning from /review reloads the local corrections for the insights card.
@@ -101,7 +105,7 @@
           label="Sorting archive"
           percent={view.sorter.archivePercent}
           valueNow={view.sorter.archivePercent}
-          caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}`}
+          caption={`${view.sorter.archiveProgress.done} / ${view.sorter.archiveProgress.total || "…"} · ${view.sorter.archiveProgress.current || "reading archive…"}${etaText}`}
         />
       </div>
       {#if view.sorter.detectFaces}

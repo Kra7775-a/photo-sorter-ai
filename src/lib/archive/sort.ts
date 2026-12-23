@@ -4,7 +4,7 @@ import type { Counts } from "#shared/counts";
 
 import type { ClassifyResult } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
-import { parseBatchSize } from "./batch-size";
+import { chooseBatchSize, type DeviceHints } from "./batch-size";
 import { decideCategory } from "./decision";
 import { createDuplicateTracker, DUPLICATES_FOLDER } from "./duplicates";
 import {
@@ -34,7 +34,12 @@ export type ClassifyBatch = (
 // Vite injects `import.meta.env`; other runtimes (e.g. Bun tests) may not.
 const buildEnv = import.meta.env as Record<string, string | undefined> | undefined;
 
-export const BATCH_SIZE = parseBatchSize(buildEnv?.VITE_BATCH_SIZE);
+function navigatorHints(): DeviceHints {
+  const nav = globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined;
+  return { deviceMemory: nav?.deviceMemory, hardwareConcurrency: nav?.hardwareConcurrency };
+}
+
+export const BATCH_SIZE = chooseBatchSize(buildEnv, navigatorHints());
 
 export type ArchiveProgress = {
   done: number;

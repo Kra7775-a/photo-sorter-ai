@@ -128,7 +128,7 @@ module.exports = {
       to: {
         path: "^src/lib/",
         pathNot:
-          "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/|review/|library/(grouping|duplicate-search)[.]ts$|faces/(filter|store|cluster-client|people[.]svelte)[.]ts$)",
+          "^src/lib/(pages/|app/(context|copy|controller)[.]ts$|components/|ui/|review/|library/(grouping|duplicate-search)[.]ts$|faces/(filter|store|cluster-client|people[.]svelte)[.]ts$|sorter/eta[.]ts$)",
       },
     },
     {

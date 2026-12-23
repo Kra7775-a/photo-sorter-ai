@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // The HTML report feeds the CI failure artifacts; it never opens by itself.
+  reporter: [["list"], ["html", { open: "never" }]],
   fullyParallel: false,
   workers: 1,
   retries: 0,

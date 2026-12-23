@@ -1,35 +1,20 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import type { ReportRow } from "../archive/naming";
 import type { ArchiveProgress, SortArchiveResult } from "../archive/sort";
-import type { ClassifyResult, Score } from "../model/protocol";
+import type { ClassifyResult } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
-import { createSorterController, type SorterDeps, type SorterSnapshot } from "./controller";
+import type { SorterDeps } from "./controller";
+import {
+  archiveResult,
+  EMBEDDING,
+  harness,
+  LABELS,
+  photo,
+  REPORT,
+  SCORES,
+} from "./controller-fixture";
 import { emittingSort, liveRows, liveUrls, mixedStatusRows } from "./live-rows-fixture";
-
-const LABELS = ["people", "food"];
-const SCORES: Score[] = [{ label: "people", score: 0.9 }];
-const EMBEDDING = [1, 0];
-
-const REPORT: ReportRow[] = [
-  { source: "a.jpg", category: "people", score: 0.9, status: "sorted", error: "" },
-  { source: "notes.txt", category: "", score: null, status: "skipped", error: "not an image" },
-  { source: "broken.jpg", category: "", score: null, status: "error", error: "bad crc" },
-];
-
-function photo(name: string): File {
-  return new File([`bytes-${name}`], name, { type: "image/jpeg" });
-}
-
-function archiveResult(): SortArchiveResult {
-  return {
-    blob: new Blob(["zip"]),
-    fileName: "sorted.zip",
-    report: REPORT,
-    counts: { sorted: 1, skipped: 1, errors: 1 },
-  };
-}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -40,72 +25,6 @@ function deferred<T>() {
   });
 
   return { promise, resolve, reject };
-}
-
-function harness(options: Partial<SorterDeps> = {}) {
-  const clock = 1_700_000_000_000;
-  let runId = 0;
-  let urlId = 0;
-  const revoked: string[] = [];
-  const snapshots: SorterSnapshot[] = [];
-  let sink: ((progress: { loaded: number; total: number }) => void) | null = null;
-
-  const prepare = mock<SorterDeps["prepare"]>(options.prepare ?? (async () => undefined));
-  const classify = mock<SorterDeps["classify"]>(
-    options.classify ?? (async () => ({ scores: SCORES, ms: 12, embedding: EMBEDDING })),
-  );
-  const sortArchive = mock<SorterDeps["sortArchive"]>(
-    options.sortArchive ?? (async () => archiveResult()),
-  );
-  const classifyBatch = mock<SorterDeps["classifyBatch"]>(
-    options.classifyBatch ?? (async () => []),
-  );
-  const createUrl = (_blob: Blob): string => `blob:${++urlId}`;
-
-  const controller = createSorterController({
-    prepare,
-    classify,
-    classifyBatch,
-    sortArchive,
-    createUrl,
-    revokeUrl: (url) => {
-      revoked.push(url);
-    },
-    now: () => clock,
-    uuid: () => `run-${++runId}`,
-    onSnapshot: (snapshot) => {
-      snapshots.push(snapshot);
-    },
-    setProgressSink: (next) => {
-      sink = next;
-    },
-    onReview: options.onReview,
-  });
-
-  return {
-    controller,
-    prepare,
-    classify,
-    classifyBatch,
-    sortArchive,
-    createUrl,
-    snapshots,
-    revoked,
-    last(): SorterSnapshot {
-      const last = snapshots.at(-1);
-
-      if (last === undefined) {
-        throw new Error("No snapshot emitted");
-      }
-      return last;
-    },
-    modelProgress(loaded: number, total: number): void {
-      if (sink === null) {
-        throw new Error("No progress sink registered");
-      }
-      sink({ loaded, total });
-    },
-  };
 }
 
 describe("createSorterController", () => {
@@ -286,6 +205,7 @@ describe("createSorterController", () => {
 
     const run = await h.controller.sortArchiveFile(file, LABELS);
 
+    expect(h.release).toHaveBeenCalledTimes(1);
     expect(run).toEqual({
       clientRunId: "run-1",
       sourceName: "sorted.zip",
@@ -350,11 +270,56 @@ describe("createSorterController", () => {
 
     const run = await h.controller.sortArchiveFile(photo("broken.zip"), LABELS);
 
+    expect(h.release).toHaveBeenCalledTimes(1);
     expect(run).toBeNull();
     expect(h.last().failure).toBe("broken.zip: corrupt zip");
     expect(h.last().archiveResult).toBeNull();
     expect(h.last().archiveBusy).toBe(false);
     expect(h.last().archiveProgress).toBeNull();
+  });
+
+  test("etaSeconds follows archive progress and clears when the archive ends", async () => {
+    const gate = deferred<SortArchiveResult>();
+    const h = harness({ sortArchive: mock<SorterDeps["sortArchive"]>(async () => gate.promise) });
+
+    const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
+    const onProgress = h.sortArchive.mock.calls[0][3];
+
+    expect(h.last().etaSeconds).toBeNull();
+
+    h.advance(2000);
+    onProgress({ done: 2, total: 10, current: "a.jpg" });
+
+    expect(h.last().etaSeconds).toBe(8);
+
+    h.advance(1000);
+    onProgress({ done: 4, total: 10, current: "b.jpg" });
+
+    expect(h.last().etaSeconds).toBe(5);
+
+    onProgress({ done: 10, total: 10, current: "z.jpg" });
+
+    expect(h.last().etaSeconds).toBeNull();
+
+    gate.resolve(archiveResult());
+    await work;
+
+    expect(h.last().etaSeconds).toBeNull();
+  });
+
+  test("etaSeconds clears when the archive fails", async () => {
+    const h = harness();
+
+    h.sortArchive.mockImplementation(async (_file, _labels, _classify, onProgress) => {
+      h.advance(1000);
+      onProgress({ done: 1, total: 4, current: "a.jpg" });
+      throw new Error("corrupt zip");
+    });
+
+    await h.controller.sortArchiveFile(photo("broken.zip"), LABELS);
+
+    expect(h.snapshots.map((snapshot) => snapshot.etaSeconds)).toContain(3);
+    expect(h.last().etaSeconds).toBeNull();
   });
 
   test("empty labels reject the archive before any sort call", async () => {
@@ -467,6 +432,7 @@ describe("createSorterController", () => {
     const work = h.controller.sortArchiveFile(photo("holiday.zip"), LABELS);
 
     h.controller.dispose();
+    expect(h.release).toHaveBeenCalledTimes(1);
     gate.resolve(archiveResult());
 
     expect(await work).toBeNull();

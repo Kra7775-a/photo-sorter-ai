@@ -1,13 +1,20 @@
 import type { Counts } from "#shared/counts";
 
 import type { ReportRow } from "../archive/naming";
-import type { ArchiveProgress, ClassifyImage, SortArchiveResult } from "../archive/sort";
+import type {
+  ArchiveProgress,
+  ClassifyBatch,
+  ClassifyImage,
+  SortArchiveResult,
+} from "../archive/sort";
 import type { ClassifyResult, Score } from "../model/protocol";
 import type { ReviewDraft } from "../review/types";
 import type { SyncRun } from "../sync/types";
+import { createArchiveEta } from "./eta";
 import { createLiveWindow, type ArchiveRow } from "./live-rows";
 import { createModelPrefetch } from "./prefetch";
 import { messageOf, percentOf } from "./utils";
+import { createWakeKeeper, type WakeHandle } from "./wake-lock";
 
 export type { ArchiveRow };
 
@@ -31,6 +38,7 @@ export type SorterSnapshot = {
   preparingModel: boolean;
   archiveProgress: ArchiveProgress | null;
   archivePercent: number;
+  etaSeconds: number | null;
   archiveRows: ArchiveRow[];
   archiveLiveCounts: Counts;
   archiveResult: ArchiveView | null;
@@ -41,21 +49,13 @@ export type SorterSnapshot = {
 export type SorterDeps = {
   prepare(): Promise<void>;
   classify(file: Blob, labels: string[], hints?: readonly string[]): Promise<ClassifyResult>;
-  classifyBatch(
-    images: Blob[],
-    labels: string[],
-    hints?: readonly string[],
-  ): Promise<ClassifyResult[]>;
+  classifyBatch: ClassifyBatch;
   sortArchive(
     file: File,
     labels: string[],
     classify: ClassifyImage,
     onProgress: (p: ArchiveProgress) => void,
-    classifyBatch?: (
-      images: Blob[],
-      labels: string[],
-      hints?: readonly string[],
-    ) => Promise<ClassifyResult[]>,
+    classifyBatch?: ClassifyBatch,
     onReview?: (item: ReviewDraft) => void,
     hints?: readonly string[],
     onResult?: (row: ReportRow, image?: Blob) => void,
@@ -66,6 +66,7 @@ export type SorterDeps = {
   now(): number;
   uuid(): string;
   onSnapshot(snapshot: SorterSnapshot): void;
+  keepAwake?: () => WakeHandle;
   /** The host passes this sink to `createEngine({ onProgress })` for model downloads. */
   setProgressSink?(sink: (progress: { loaded: number; total: number }) => void): void;
 };
@@ -93,14 +94,13 @@ export function createSorterController(deps: SorterDeps): SorterController {
   let pending = 0;
   let failure: string | null = null;
   let progress: { loaded: number; total: number } | null = null;
-  let archiveProgress: ArchiveProgress | null = null;
   let archiveResult: ArchiveView | null = null;
-  let archiveBusy = false;
   let preparingModel = false;
   let counter = 0;
   let disposed = false;
   const live = createLiveWindow((url: string) => deps.revokeUrl(url));
-  const create = (blob: Blob): string => deps.createUrl(blob);
+  const wake = createWakeKeeper(deps.keepAwake);
+  const archive = createArchiveEta(() => deps.now());
 
   function emit(): void {
     if (disposed) {
@@ -116,22 +116,21 @@ export function createSorterController(deps: SorterDeps): SorterController {
       loadingModel: pending > 0 && progress !== null && progress.loaded < progress.total,
       modelReady: prefetch.isReady(),
       preparingModel,
-      archiveProgress,
-      archivePercent: percentOf(archiveProgress?.done, archiveProgress?.total),
+      archiveProgress: archive.progress,
+      archivePercent: archive.percent,
+      etaSeconds: archive.etaSeconds,
       ...live.snapshot(),
       archiveResult,
-      archiveBusy,
-      busy: archiveBusy || pending > 0,
+      archiveBusy: archive.progress !== null,
+      busy: archive.progress !== null || pending > 0,
     });
   }
 
   deps.setProgressSink?.((next) => {
-    if (disposed) {
-      return;
+    if (!disposed) {
+      progress = next;
+      emit();
     }
-
-    progress = next;
-    emit();
   });
 
   const prefetch = createModelPrefetch(
@@ -202,7 +201,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
     onReview = deps.onReview,
     hints?: readonly string[],
   ): Promise<SyncRun | null> {
-    if (archiveBusy) {
+    if (archive.progress !== null) {
       return null;
     }
 
@@ -213,12 +212,12 @@ export function createSorterController(deps: SorterDeps): SorterController {
     }
 
     failure = null;
-    archiveBusy = true;
-    archiveProgress = { done: 0, total: 0, current: file.name };
+    archive.start(file.name);
+    wake.start();
     live.reset();
     const collect = (row: ReportRow, image?: Blob): void => {
       if (!disposed) {
-        live.collect(row, image, create);
+        live.collect(row, image, (blob) => deps.createUrl(blob));
         emit();
       }
     };
@@ -239,7 +238,7 @@ export function createSorterController(deps: SorterDeps): SorterController {
         activeLabels,
         (image, labels, nextHints) => deps.classify(image, labels, nextHints),
         (next) => {
-          archiveProgress = next;
+          archive.update(next);
           emit();
         },
         (images, labels, nextHints) => deps.classifyBatch(images, labels, nextHints),
@@ -277,18 +276,18 @@ export function createSorterController(deps: SorterDeps): SorterController {
       }
       return null;
     } finally {
-      archiveBusy = false;
-      archiveProgress = null;
+      await wake.release();
+      archive.finish();
       emit();
     }
   }
 
   function dispose(): void {
     disposed = true;
+    void wake.release();
+    archive.finish();
 
-    for (const item of items) {
-      deps.revokeUrl(item.url);
-    }
+    items.forEach((item) => deps.revokeUrl(item.url));
 
     if (archiveResult !== null) {
       deps.revokeUrl(archiveResult.url);

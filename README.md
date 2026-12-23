@@ -10,7 +10,8 @@ A browser-based photo sorter that groups photos by category. The model runs loca
 - MobileCLIP-B `Xenova/mobileclip_b`, int8 (~145 MB)
 - Web Worker for inference
 - ZIP without a server: `@zip.js/zip.js` reads the archive, `client-zip` builds the new one
-- PWA (`@vite-pwa/sveltekit`): offline shell, installable on a device
+- PWA (`@vite-pwa/sveltekit`): offline shell and cached model weights after the first load,
+  installable on a device
 - Bun, oxlint, oxfmt, svelte-check, `bun test`
 
 The two variable Fontsource faces (Fraunces for headings, IBM Plex Sans for body text) are imported
@@ -286,6 +287,11 @@ confirmation: **Photo archive** (the seven labels and English hints measured for
 certificates, scans and text-heavy images). Cancel leaves everything as it was; confirming
 overwrites every label's hint, keeps learned example counts for labels that remain and leaves
 unused profiles in the local store. Nothing is uploaded or sent to the server.
+
+**Save current as preset** stores the current labels and hints under a name in this browser
+(`localStorage`, at most 12). Saved presets appear as chips that can be applied or deleted after
+confirmation; applying one goes through the same path as the built-in presets, so learned
+examples and corrections survive. Presets are local only and are never synced.
 
 Measured on 200 certificate images (8 forms, 5 formats, 5 resolutions): with **Documents & scans**
 140 of 160 decodable images land in `documents` and 7 of 8 forms are fully consistent; one form is

@@ -132,6 +132,7 @@ export function emptySorterSnapshot(): SorterSnapshot {
     preparingModel: false,
     archiveProgress: null,
     archivePercent: 0,
+    etaSeconds: null,
     archiveRows: [],
     archiveLiveCounts: { sorted: 0, skipped: 0, errors: 0, review: 0 },
     archiveResult: null,
