@@ -17,7 +17,8 @@
     "!server/index.ts",
     "!server/keygen.ts",
     "!server/rewrap.ts",
-    "!src/lib/model/worker.ts"
+    "!src/lib/model/worker.ts",
+    "!src/lib/faces/worker.ts"
   ],
   "thresholds": { "high": 85, "low": 70, "break": 60 },
   "concurrency": 2,

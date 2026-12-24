@@ -31,7 +31,14 @@ plugin({
     });
 
     builder.onLoad({ filter: /\.svelte\.(js|ts)$/ }, ({ path }) => {
-      const source = readFileSync(path, "utf8");
+      let source = readFileSync(path, "utf8");
+
+      // compileModule expects JavaScript; strip TypeScript syntax from .svelte.ts
+      // first while leaving rune calls intact for the rune transform.
+      if (path.endsWith(".ts")) {
+        source = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+      }
+
       const result = compileModule(source, { filename: path, dev: false });
 
       return { contents: result.js.code, loader: "js" };
