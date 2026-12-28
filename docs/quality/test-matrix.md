@@ -10,7 +10,7 @@ Stryker runs with `coverageAnalysis: "off"`, so it cannot reliably say which tes
 a mutant. The JSON report does include `killedBy` test names, but this matrix attributes tests
 to modules by convention (`X.test.ts`) plus a small override map for shared helpers.
 
-**Total:** 85.37% mutation score · 3742 killed · 168 timed out · 670 survived · 4580 mutants
+**Total:** 85.13% mutation score · 3838 killed · 168 timed out · 700 survived · 4706 mutants
 
 | Module | Test file(s) | Lines | Functions | K / T / S | Mutants | Score |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -51,13 +51,14 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/faces/cluster-client.ts` | src/lib/faces/cluster-client.test.ts | 100.00% | 100.00% | 33 / 17 / 10 | 60 | 83.33% |
 | `src/lib/faces/cluster.ts` | src/lib/faces/cluster.test.ts | 97.37% | 100.00% | 84 / 4 / 19 | 107 | 82.24% |
 | `src/lib/faces/cluster.worker.ts` | indirect | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
-| `src/lib/faces/filter.ts` | src/lib/faces/filter.test.ts | 98.32% | 100.00% | 125 / 3 / 36 | 164 | 78.05% |
-| `src/lib/faces/people.svelte.ts` | src/lib/faces/people.svelte.test.ts | 98.62% | 100.00% | 160 / 0 / 28 | 188 | 85.11% |
+| `src/lib/faces/filter.ts` | src/lib/faces/filter.test.ts | 99.16% | 100.00% | 125 / 3 / 36 | 164 | 78.05% |
+| `src/lib/faces/people.svelte.ts` | src/lib/faces/people.svelte.test.ts | 98.08% | 100.00% | 160 / 0 / 36 | 196 | 81.63% |
 | `src/lib/faces/queue.ts` | src/lib/faces/queue.test.ts | 98.67% | 100.00% | 59 / 10 / 7 | 76 | 90.79% |
 | `src/lib/faces/store.ts` | src/lib/faces/store.test.ts | 100.00% | 100.00% | 19 / 2 / 3 | 24 | 87.50% |
 | `src/lib/library/duplicate-search.ts` | src/lib/library/duplicate-search.test.ts | 100.00% | 100.00% | 31 / 17 / 10 | 58 | 82.76% |
 | `src/lib/library/duplicates.ts` | src/lib/library/duplicates.test.ts | 100.00% | 100.00% | 72 / 10 / 14 | 96 | 85.42% |
 | `src/lib/library/duplicates.worker.ts` | src/lib/library/duplicates.worker.test.ts | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
+| `src/lib/library/events.ts` | src/lib/library/events.test.ts | 100.00% | 100.00% | 96 / 0 / 22 | 118 | 81.36% |
 | `src/lib/library/exif.ts` | src/lib/library/exif.test.ts; src/lib/library/exif-mocked.test.ts | 100.00% | 100.00% | 79 / 0 / 1 | 80 | 98.75% |
 | `src/lib/library/grouping.ts` | src/lib/library/grouping.test.ts | 97.75% | 100.00% | 97 / 0 / 16 | 113 | 85.84% |
 | `src/lib/library/indexer.ts` | src/lib/library/indexer.test.ts | 98.73% | 100.00% | 43 / 0 / 16 | 59 | 72.88% |
@@ -95,7 +96,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 - `src/lib/archive/naming.ts`: 39 survivors, score 86.22% — add assertions for the surviving branches in src/lib/archive/naming.test.ts.
 - `src/lib/app/controller.ts`: 36 survivors, score 76.47% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
 - `src/lib/faces/filter.ts`: 36 survivors, score 78.05% — add assertions for the surviving branches in src/lib/faces/filter.test.ts.
-- `src/lib/faces/people.svelte.ts`: 28 survivors, score 85.11% — add assertions for the surviving branches in src/lib/faces/people.svelte.test.ts.
+- `src/lib/faces/people.svelte.ts`: 36 survivors, score 81.63% — add assertions for the surviving branches in src/lib/faces/people.svelte.test.ts.
 
 ### Sample surviving mutants
 

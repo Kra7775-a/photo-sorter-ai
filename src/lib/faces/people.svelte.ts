@@ -60,6 +60,7 @@ export function createPeopleView(photos: () => readonly IndexedPhoto[]): PeopleV
   let error = $state<string | null>(null);
   let selected = $state.raw<string[]>([]);
   let run = 0;
+  let peopleRun = 0;
 
   const photosById = $derived(new Map(photos().map((photo) => [photo.id, photo])));
   const groups = $derived.by(() => groupPeople(clusters, people, faceRecords));
@@ -75,8 +76,24 @@ export function createPeopleView(photos: () => readonly IndexedPhoto[]): PeopleV
     return `Could not group faces: ${error_ instanceof Error ? error_.message : String(error_)}`;
   }
 
+  /** Best-effort read of saved names so event badges work before the panel opens. */
+  async function loadPeople(): Promise<void> {
+    peopleRun += 1;
+    const current = peopleRun;
+
+    try {
+      const saved = await allPeople();
+      if (current === peopleRun) {
+        people = saved;
+      }
+    } catch {
+      // Opening the panel reports load errors; names are optional elsewhere.
+    }
+  }
+
   async function load(): Promise<void> {
     run += 1;
+    peopleRun += 1;
     const current = run;
     clustering = true;
     error = null;
@@ -189,6 +206,8 @@ export function createPeopleView(photos: () => readonly IndexedPhoto[]): PeopleV
       error = failure(error_);
     }
   }
+
+  void loadPeople();
 
   return {
     remove,

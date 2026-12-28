@@ -192,7 +192,7 @@ export function groupPeople(
  * The index is the last `#`-separated numeric segment, so photo ids that
  * themselves contain `#` survive; a key without an index is taken verbatim.
  */
-function photoIdOf(member: string): string {
+export function photoIdOf(member: string): string {
   const separator = member.lastIndexOf("#");
 
   if (separator <= 0) {

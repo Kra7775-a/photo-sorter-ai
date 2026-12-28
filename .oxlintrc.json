@@ -56,6 +56,12 @@
       }
     },
     {
+      "files": ["src/lib/pages/LibraryPage.svelte"],
+      "rules": {
+        "max-lines": ["error", { "max": 330 }]
+      }
+    },
+    {
       "files": [
         "**/*.test.{ts,js}",
         "**/*.spec.{ts,js}",

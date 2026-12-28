@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { centroidForMembers, groupPeople, memberKeysFor, photosForPeople } from "./filter";
+import {
+  centroidForMembers,
+  groupPeople,
+  memberKeysFor,
+  photoIdOf,
+  photosForPeople,
+} from "./filter";
 import type { FaceRecord, PersonRecord } from "./store";
 import type { FaceBox } from "./worker";
 
@@ -77,6 +83,14 @@ describe("memberKeysFor", () => {
     expect(memberKeysFor(records, [0, 3, 4])).toEqual(["p1#0", "p4#0", "p4#1"]);
     expect(memberKeysFor(records, [])).toEqual([]);
     expect(memberKeysFor(records, [99])).toEqual([]);
+  });
+});
+
+describe("photoIdOf", () => {
+  test("strips only the trailing face index", () => {
+    expect(photoIdOf("p1#0")).toBe("p1");
+    expect(photoIdOf("a#b#2")).toBe("a#b");
+    expect(photoIdOf("plain")).toBe("plain");
   });
 });
 
