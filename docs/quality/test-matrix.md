@@ -10,7 +10,7 @@ Stryker runs with `coverageAnalysis: "off"`, so it cannot reliably say which tes
 a mutant. The JSON report does include `killedBy` test names, but this matrix attributes tests
 to modules by convention (`X.test.ts`) plus a small override map for shared helpers.
 
-**Total:** 84.28% mutation score · 3692 killed · 168 timed out · 720 survived · 4580 mutants
+**Total:** 85.37% mutation score · 3742 killed · 168 timed out · 670 survived · 4580 mutants
 
 | Module | Test file(s) | Lines | Functions | K / T / S | Mutants | Score |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/app/share.ts` | src/lib/app/share.test.ts | 90.70% | 100.00% | 31 / 0 / 9 | 40 | 77.50% |
 | `src/lib/app/shared-import.ts` | indirect | 100.00% | 100.00% | 14 / 0 / 0 | 14 | 100.00% |
 | `src/lib/app/types.ts` | src/lib/app/controller.test.ts | 100.00% | 100.00% | 33 / 0 / 0 | 33 | 100.00% |
-| `src/lib/archive/batch-size.ts` | src/lib/archive/batch-size.test.ts | 100.00% | 100.00% | 48 / 0 / 7 | 55 | 87.27% |
+| `src/lib/archive/batch-size.ts` | src/lib/archive/batch-size.test.ts | 100.00% | 100.00% | 51 / 0 / 4 | 55 | 92.73% |
 | `src/lib/archive/decision.ts` | src/lib/archive/decision.test.ts | 100.00% | 100.00% | 28 / 0 / 2 | 30 | 93.33% |
 | `src/lib/archive/duplicates.ts` | indirect | 95.12% | 100.00% | 40 / 0 / 10 | 50 | 80.00% |
 | `src/lib/archive/naming.ts` | src/lib/archive/naming.test.ts | 100.00% | 100.00% | 240 / 4 / 39 | 283 | 86.22% |
@@ -58,7 +58,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/library/duplicate-search.ts` | src/lib/library/duplicate-search.test.ts | 100.00% | 100.00% | 31 / 17 / 10 | 58 | 82.76% |
 | `src/lib/library/duplicates.ts` | src/lib/library/duplicates.test.ts | 100.00% | 100.00% | 72 / 10 / 14 | 96 | 85.42% |
 | `src/lib/library/duplicates.worker.ts` | src/lib/library/duplicates.worker.test.ts | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
-| `src/lib/library/exif.ts` | src/lib/library/exif.test.ts | 94.83% | 100.00% | 48 / 0 / 32 | 80 | 60.00% |
+| `src/lib/library/exif.ts` | src/lib/library/exif.test.ts; src/lib/library/exif-mocked.test.ts | 100.00% | 100.00% | 79 / 0 / 1 | 80 | 98.75% |
 | `src/lib/library/grouping.ts` | src/lib/library/grouping.test.ts | 97.75% | 100.00% | 97 / 0 / 16 | 113 | 85.84% |
 | `src/lib/library/indexer.ts` | src/lib/library/indexer.test.ts | 98.73% | 100.00% | 43 / 0 / 16 | 59 | 72.88% |
 | `src/lib/library/quantize.ts` | src/lib/library/quantize.test.ts | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
@@ -78,11 +78,11 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/review/store.ts` | src/lib/review/store.test.ts | 100.00% | 100.00% | 47 / 1 / 1 | 49 | 97.96% |
 | `src/lib/review/suggestions.ts` | src/lib/review/suggestions.test.ts | 100.00% | 100.00% | 14 / 0 / 0 | 14 | 100.00% |
 | `src/lib/sorter/controller.ts` | src/lib/sorter/controller.test.ts | 100.00% | 100.00% | 122 / 2 / 8 | 132 | 93.94% |
-| `src/lib/sorter/eta.ts` | src/lib/sorter/eta.test.ts | 97.37% | 100.00% | 42 / 0 / 7 | 49 | 85.71% |
+| `src/lib/sorter/eta.ts` | src/lib/sorter/eta.test.ts | 100.00% | 100.00% | 46 / 0 / 3 | 49 | 93.88% |
 | `src/lib/sorter/live-rows.ts` | indirect | 100.00% | 100.00% | 51 / 0 / 5 | 56 | 91.07% |
 | `src/lib/sorter/prefetch.ts` | indirect | 100.00% | 100.00% | 17 / 0 / 0 | 17 | 100.00% |
 | `src/lib/sorter/utils.ts` | indirect | 100.00% | 100.00% | 14 / 0 / 4 | 18 | 77.78% |
-| `src/lib/sorter/wake-lock.ts` | src/lib/sorter/wake-lock.test.ts | 98.48% | 100.00% | 65 / 0 / 21 | 86 | 75.58% |
+| `src/lib/sorter/wake-lock.ts` | src/lib/sorter/wake-lock.test.ts | 100.00% | 100.00% | 77 / 0 / 9 | 86 | 89.53% |
 | `src/lib/sync/client.ts` | src/lib/sync/client.test.ts | 100.00% | 100.00% | 77 / 8 / 16 | 101 | 84.16% |
 | `src/lib/sync/controller.ts` | src/lib/sync/controller.test.ts | 95.24% | 100.00% | 143 / 0 / 48 | 191 | 74.87% |
 | `src/lib/sync/merge.ts` | src/lib/sync/merge.test.ts | 100.00% | 100.00% | 41 / 0 / 3 | 44 | 93.18% |
@@ -95,7 +95,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 - `src/lib/archive/naming.ts`: 39 survivors, score 86.22% — add assertions for the surviving branches in src/lib/archive/naming.test.ts.
 - `src/lib/app/controller.ts`: 36 survivors, score 76.47% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
 - `src/lib/faces/filter.ts`: 36 survivors, score 78.05% — add assertions for the surviving branches in src/lib/faces/filter.test.ts.
-- `src/lib/library/exif.ts`: 32 survivors, score 60.00% — add assertions for the surviving branches in src/lib/library/exif.test.ts.
+- `src/lib/faces/people.svelte.ts`: 28 survivors, score 85.11% — add assertions for the surviving branches in src/lib/faces/people.svelte.test.ts.
 
 ### Sample surviving mutants
 

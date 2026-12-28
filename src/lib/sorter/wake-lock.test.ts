@@ -6,13 +6,21 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 
 function fakeTarget() {
   const listeners = new Set<() => void>();
+  const addedTypes: string[] = [];
+  const removedTypes: string[] = [];
   const release = mock(async () => undefined);
   const request = mock(async (_type: "screen") => ({ release }));
   let visibilityState = "visible";
   const target: WakeTarget = {
     wakeLock: { request },
-    addEventListener: (_type, listener) => listeners.add(listener),
-    removeEventListener: (_type, listener) => listeners.delete(listener),
+    addEventListener: (type, listener) => {
+      addedTypes.push(type);
+      listeners.add(listener);
+    },
+    removeEventListener: (type, listener) => {
+      removedTypes.push(type);
+      listeners.delete(listener);
+    },
     get visibilityState() {
       return visibilityState;
     },
@@ -23,6 +31,8 @@ function fakeTarget() {
     request,
     release,
     listeners,
+    addedTypes,
+    removedTypes,
     setVisibility(next: string): void {
       visibilityState = next;
       for (const listener of listeners) {
@@ -32,6 +42,18 @@ function fakeTarget() {
   };
 }
 
+function setDocument(doc: unknown): void {
+  Object.defineProperty(globalThis, "document", {
+    value: doc,
+    configurable: true,
+    writable: true,
+  });
+}
+
+function clearDocument(): void {
+  Reflect.deleteProperty(globalThis, "document");
+}
+
 test("requests a screen lock once and releases it idempotently", async () => {
   const fake = fakeTarget();
   const lock = keepAwake(fake.target);
@@ -39,13 +61,16 @@ test("requests a screen lock once and releases it idempotently", async () => {
 
   expect(fake.request).toHaveBeenCalledTimes(1);
   expect(fake.request).toHaveBeenCalledWith("screen");
+  expect(fake.addedTypes).toEqual(["visibilitychange"]);
 
   await lock.release();
   expect(fake.release).toHaveBeenCalledTimes(1);
   expect(fake.listeners.size).toBe(0);
+  expect(fake.removedTypes).toEqual(["visibilitychange"]);
 
   await lock.release();
   expect(fake.release).toHaveBeenCalledTimes(1);
+  expect(fake.removedTypes).toEqual(["visibilitychange"]);
 });
 
 test("re-requests after the page becomes visible again while active", async () => {
@@ -155,4 +180,103 @@ test("wake keeper starts once and swallows a failed release", async () => {
   expect(acquire).toHaveBeenCalledTimes(1);
   await keeper.release();
   await keeper.release();
+});
+
+test("ignores a visible event while a lock request is still in flight", async () => {
+  const fake = fakeTarget();
+  let grant!: (sentinel: { release(): Promise<void> }) => void;
+  fake.request.mockImplementation(
+    () => new Promise((resolve) => (grant = resolve as typeof grant)),
+  );
+
+  const lock = keepAwake(fake.target);
+  fake.setVisibility("visible");
+  expect(fake.request).toHaveBeenCalledTimes(1);
+
+  grant({ release: fake.release });
+  await tick();
+  expect(fake.request).toHaveBeenCalledTimes(1);
+
+  await lock.release();
+  expect(fake.release).toHaveBeenCalledTimes(1);
+});
+
+test("uses document for visibility events when the target has no listeners", async () => {
+  const release = mock(async () => undefined);
+  const request = mock(async () => ({ release }));
+  const listeners: Array<() => void> = [];
+  const addedTypes: string[] = [];
+  const removedTypes: string[] = [];
+  let visibilityState = "visible";
+  const doc = {
+    get visibilityState() {
+      return visibilityState;
+    },
+    addEventListener: (type: string, listener: () => void) => {
+      addedTypes.push(type);
+      listeners.push(listener);
+    },
+    removeEventListener: (type: string) => removedTypes.push(type),
+  };
+
+  setDocument(doc);
+  try {
+    const lock = keepAwake({ wakeLock: { request } });
+    await tick();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(addedTypes).toEqual(["visibilitychange"]);
+
+    visibilityState = "hidden";
+    for (const listener of listeners) {
+      listener();
+    }
+    await tick();
+    expect(release).toHaveBeenCalledTimes(1);
+
+    visibilityState = "visible";
+    for (const listener of listeners) {
+      listener();
+    }
+    await tick();
+    expect(request).toHaveBeenCalledTimes(2);
+
+    await lock.release();
+    expect(release).toHaveBeenCalledTimes(2);
+    expect(removedTypes).toEqual(["visibilitychange"]);
+  } finally {
+    clearDocument();
+  }
+});
+
+test("drops a lock granted while document is hidden", async () => {
+  const release = mock(async () => undefined);
+  const request = mock(async () => ({ release }));
+  setDocument({ visibilityState: "hidden" });
+  try {
+    const lock = keepAwake({ wakeLock: { request } });
+    await tick();
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+    await lock.release();
+    expect(release).toHaveBeenCalledTimes(1);
+  } finally {
+    clearDocument();
+  }
+});
+
+test("survives a document without addEventListener", async () => {
+  const release = mock(async () => undefined);
+  const request = mock(async () => ({ release }));
+  setDocument({ visibilityState: "hidden" });
+  try {
+    const lock = keepAwake({ wakeLock: { request } });
+    await tick();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    await lock.release();
+    expect(release).toHaveBeenCalledTimes(1);
+  } finally {
+    clearDocument();
+  }
 });

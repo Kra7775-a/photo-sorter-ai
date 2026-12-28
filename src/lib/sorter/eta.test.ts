@@ -36,6 +36,13 @@ describe("estimateEtaSeconds", () => {
     expect(estimateEtaSeconds(Number.NaN, 1, 4)).toBeNull();
     expect(estimateEtaSeconds(Number.POSITIVE_INFINITY, 1, 4)).toBeNull();
   });
+
+  test("is null for negative done, zero or negative total, and overshoot", () => {
+    expect(estimateEtaSeconds(1000, -1, 4)).toBeNull();
+    expect(estimateEtaSeconds(1000, 1, 0)).toBeNull();
+    expect(estimateEtaSeconds(1000, 1, -4)).toBeNull();
+    expect(estimateEtaSeconds(1000, 5, 4)).toBeNull();
+  });
 });
 
 describe("formatEta", () => {
@@ -52,6 +59,13 @@ describe("formatEta", () => {
 });
 
 describe("createArchiveEta", () => {
+  test("has no estimate when update arrives before start", () => {
+    const { eta } = tracker();
+
+    eta.update({ done: 2, total: 10, current: "a.jpg" });
+    expect(eta.etaSeconds).toBeNull();
+  });
+
   test("has no estimate before progress carries a total", () => {
     const { eta } = tracker();
 

@@ -25,6 +25,10 @@ const TEST_OVERRIDES: Record<string, string[]> = {
   "src/lib/app/context.ts": ["tests/e2e/*"],
   "src/lib/app/copy.ts": ["tests/e2e/*", "src/lib/components/AccountPanel.svelte"],
   "src/lib/app/types.ts": ["src/lib/app/controller.test.ts"],
+  "src/lib/library/exif.ts": [
+    "src/lib/library/exif.test.ts",
+    "src/lib/library/exif-mocked.test.ts",
+  ],
   "src/lib/ui/component-test.ts": ["src/lib/ui/*.svelte.test.ts"],
 };
 

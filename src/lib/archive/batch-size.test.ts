@@ -45,6 +45,13 @@ describe("chooseBatchSize", () => {
     expect(chooseBatchSize(undefined, { deviceMemory: 0.5 })).toBe(2);
   });
 
+  test("treats zero and negative device hints as unknown", () => {
+    expect(chooseBatchSize(undefined, { deviceMemory: 0 })).toBe(8);
+    expect(chooseBatchSize(undefined, { deviceMemory: -4 })).toBe(8);
+    expect(chooseBatchSize(undefined, { deviceMemory: 8, hardwareConcurrency: 0 })).toBe(8);
+    expect(chooseBatchSize(undefined, { deviceMemory: 8, hardwareConcurrency: -2 })).toBe(8);
+  });
+
   test("treats a missing env object like an empty one", () => {
     expect(chooseBatchSize(undefined, { deviceMemory: 4, hardwareConcurrency: 8 })).toBe(4);
     expect(chooseBatchSize({ VITE_BATCH_SIZE: undefined }, { deviceMemory: 4 })).toBe(4);
