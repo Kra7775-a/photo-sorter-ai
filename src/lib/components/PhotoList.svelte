@@ -24,9 +24,7 @@
         <span class="text-xs text-ink-muted tabular-nums">{item.ms} ms</span>
         <div class="flex flex-wrap gap-1">
           {#each item.scores as score (score.label)}
-            <Badge tone="accent">
-              {score.label} · {Math.round(score.score * 100)}%
-            </Badge>
+            <Badge tone="accent">{score.label} · {Math.round(score.score * 100)}%</Badge>
           {/each}
         </div>
       </div>

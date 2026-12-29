@@ -74,12 +74,13 @@
         <dd class="break-all text-ink">{item.archivedName}</dd>
       </dl>
       <p class="text-xs leading-relaxed text-ink-muted">
-        The model was {Math.round(item.score * 100)}% sure; {item.runnerUp ?? "another label"} was close.
+        The model was {Math.round(item.score * 100)}% sure; {item.runnerUp ?? "another label"} was
+        close.
       </p>
       {#if item.category !== item.candidate}
-        <Button bare class={deskLink} onclick={() => onCategory(item.candidate)}
-          >Reset to suggested category</Button
-        >
+        <Button bare class={deskLink} onclick={() => onCategory(item.candidate)}>
+          Reset to suggested category
+        </Button>
       {/if}
     </div>
   {/if}

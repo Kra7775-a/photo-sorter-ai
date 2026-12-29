@@ -140,7 +140,14 @@
     {#if shareNotice !== null}
       <p class="text-sm text-ink-muted" role="status">{shareNotice}</p>
     {/if}
-    {#if view.sorter.items.length === 0 && view.sorter.pending === 0 && !view.sorter.failure && !view.recordError && !view.sorter.archiveResult && !view.sorter.archiveProgress}
+    {#if
+      view.sorter.items.length === 0 &&
+      view.sorter.pending === 0 &&
+      !view.sorter.failure &&
+      !view.recordError &&
+      !view.sorter.archiveResult &&
+      !view.sorter.archiveProgress
+    }
       {#if view.sorter.preparingModel}
         <p class="min-h-10 text-sm text-ink-muted tabular-nums sm:min-h-0" aria-live="off">
           Preparing model: {view.sorter.percent}%

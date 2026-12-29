@@ -321,16 +321,16 @@
   {#snippet photoCard(photo: Photo)}
     <li class="library-card flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
       {@render thumb(photo)}
-      <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}
-        >{photo.source}</span
-      >
+      <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}>
+        {photo.source}
+      </span>
       <span class="mt-1 block min-w-0 truncate text-xs text-ink-muted tabular-nums">
         {photo.category ?? "uncategorized"} · {(photo.score * 100).toFixed(1)}%
       </span>
       <div class="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
-        <Button variant="soft" size="md" class="min-h-11" onclick={() => void findSimilarTo(photo)}
-          >Find similar</Button
-        >
+        <Button variant="soft" size="md" class="min-h-11" onclick={() => void findSimilarTo(photo)}>
+          Find similar
+        </Button>
         {#if photo.status === "review"}
           <a href="/review" class={deskLink}>Open in Review</a>
         {/if}
@@ -341,9 +341,9 @@
   {#snippet duplicateCard(photo: Photo)}
     <li class="library-card flex min-w-0 flex-col rounded-md border border-line bg-panel p-3">
       {@render thumb(photo)}
-      <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}
-        >{photo.source}</span
-      >
+      <span class="mt-2 block min-w-0 truncate text-sm font-medium text-ink" title={photo.source}>
+        {photo.source}
+      </span>
     </li>
   {/snippet}
 
@@ -382,16 +382,19 @@
           class={searchInput}
         />
       </label>
-      <Button type="submit" size="md" class="min-h-11" disabled={query.trim() === ""}>Search</Button
-      >
+      <Button type="submit" size="md" class="min-h-11" disabled={query.trim() === ""}>
+        Search
+      </Button>
       {#if mode !== "all"}
         <Button
           type="button"
           variant="ghost"
           size="md"
           class="min-h-11"
-          onclick={() => void showAll()}>Show all</Button
+          onclick={() => void showAll()}
         >
+          Show all
+        </Button>
       {/if}
     </form>
 
@@ -415,9 +418,9 @@
         </select>
       </label>
       {#if filtersActive}
-        <Button variant="ghost" size="md" class="min-h-11" onclick={clearFilters}
-          >Clear filters</Button
-        >
+        <Button variant="ghost" size="md" class="min-h-11" onclick={clearFilters}>
+          Clear filters
+        </Button>
       {/if}
       <button
         type="button"
@@ -456,8 +459,10 @@
               variant="ghost"
               size="md"
               class="min-h-11"
-              onclick={() => peopleView.clearSelection()}>Clear people</Button
+              onclick={() => peopleView.clearSelection()}
             >
+              Clear people
+            </Button>
           {/if}
         </div>
 
@@ -534,14 +539,14 @@
         <p class="text-sm leading-relaxed text-ink-muted">{emptyMessage}</p>
         <div class="mt-3 flex flex-wrap gap-2">
           {#if filtersActive}
-            <Button variant="soft" size="md" class="min-h-11" onclick={clearFilters}
-              >Clear filters</Button
-            >
+            <Button variant="soft" size="md" class="min-h-11" onclick={clearFilters}>
+              Clear filters
+            </Button>
           {/if}
           {#if mode !== "all"}
-            <Button variant="ghost" size="md" class="min-h-11" onclick={() => void showAll()}
-              >Show all photos</Button
-            >
+            <Button variant="ghost" size="md" class="min-h-11" onclick={() => void showAll()}>
+              Show all photos
+            </Button>
           {/if}
         </div>
       </Card>
@@ -583,9 +588,9 @@
           <h2 class="font-display text-lg leading-snug font-medium text-ink">
             {selectedEvent.label}
           </h2>
-          <Button variant="soft" size="md" class="min-h-11" onclick={() => (selectedEvent = null)}
-            >All events</Button
-          >
+          <Button variant="soft" size="md" class="min-h-11" onclick={() => (selectedEvent = null)}>
+            All events
+          </Button>
         </div>
         <ul class={photoGrid}>
           {#each selectedEvent.photos as photo (photo.id)}
@@ -627,14 +632,15 @@
                     variant="soft"
                     size="md"
                     class="min-h-11"
-                    onclick={() => (selectedEvent = event)}>Open event</Button
+                    onclick={() => (selectedEvent = event)}
                   >
+                    Open event
+                  </Button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <Badge tone="neutral" size="sm"
-                    >{event.photos.length}
-                    {event.photos.length === 1 ? "photo" : "photos"}</Badge
-                  >
+                  <Badge tone="neutral" size="sm">
+                    {event.photos.length} {event.photos.length === 1 ? "photo" : "photos"}
+                  </Badge>
                   {#each eventNames(event, peopleByPhotoId) as name (name)}
                     <Badge tone="accent" size="sm">{name}</Badge>
                   {/each}

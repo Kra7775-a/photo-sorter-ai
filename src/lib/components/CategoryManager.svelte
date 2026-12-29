@@ -299,8 +299,10 @@
             onclick={() => {
               applyTarget = preset;
               applyDialogOpen = true;
-            }}>{preset.name}</Button
+            }}
           >
+            {preset.name}
+          </Button>
           <Button
             bare
             size="sm"
@@ -374,17 +376,19 @@
       Replaces the labels and hints with this preset. Learned examples for labels that remain are
       kept.
     {/snippet}
-    <Button size="sm" variant="soft" class="mr-2" onclick={() => (applyDialogOpen = false)}
-      >Cancel</Button
-    >
+    <Button size="sm" variant="soft" class="mr-2" onclick={() => (applyDialogOpen = false)}>
+      Cancel
+    </Button>
     <Button
       size="sm"
       onclick={() => {
         if (applyTarget !== null) {
           void applySavedPreset(applyTarget);
         }
-      }}>Confirm</Button
+      }}
     >
+      Confirm
+    </Button>
   </Dialog>
 
   <Dialog bind:open={deleteDialogOpen} size="sm">
@@ -392,9 +396,9 @@
     {#snippet description()}
       Removes the saved preset only. Category hints, examples and corrections stay on this device.
     {/snippet}
-    <Button size="sm" variant="soft" class="mr-2" onclick={() => (deleteDialogOpen = false)}
-      >Cancel</Button
-    >
+    <Button size="sm" variant="soft" class="mr-2" onclick={() => (deleteDialogOpen = false)}>
+      Cancel
+    </Button>
     <Button
       size="sm"
       tone="danger"
@@ -402,8 +406,10 @@
         if (deleteTarget !== null) {
           deleteSavedPreset(deleteTarget);
         }
-      }}>Confirm</Button
+      }}
     >
+      Confirm
+    </Button>
   </Dialog>
 
   {#each rows as row (row.key)}
