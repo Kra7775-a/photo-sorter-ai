@@ -249,7 +249,7 @@ test.describe("library events view", () => {
     await expect(newYearCard.getByText("3 photos", { exact: true })).toBeVisible();
     await expect(newYearCard.getByText("later.jpg")).toHaveCount(0);
     await expect(newYearCard.getByText("undated.jpg")).toHaveCount(0);
-    await expect(page.locator(".library-card")).toHaveCount(0);
+    await expect(page.locator(".library-card")).toHaveCount(1);
 
     await newYearCard.getByRole("button", { name: "Open event" }).click();
     await expect(page.locator(".library-card")).toHaveCount(3);
@@ -261,7 +261,7 @@ test.describe("library events view", () => {
 
     await page.getByRole("button", { name: "All events" }).click();
     await expect(newYearCard).toBeVisible();
-    await expect(page.locator(".library-card")).toHaveCount(0);
+    await expect(page.locator(".library-card")).toHaveCount(1);
 
     await page.getByLabel("Year").selectOption("2023");
     await expect(
@@ -289,7 +289,7 @@ test.describe("library events view", () => {
     expect(apiRequests).toEqual([]);
   });
 
-  test("shows an explicit empty state when no photos have dates", async ({ page }) => {
+  test("keeps undated photos visible when no events can be formed", async ({ page }) => {
     const apiRequests = watchApi(page);
 
     await page.goto("/library");
@@ -304,11 +304,13 @@ test.describe("library events view", () => {
     const eventsToggle = page.getByRole("button", { name: "Events", exact: true });
     await eventsToggle.click();
     await expect(eventsToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("No dated photos to group into events.")).toBeVisible();
+    await expect(
+      page.getByText("Photos without a capture date aren't grouped into events."),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Open event" })).toHaveCount(0);
-    await expect(page.getByRole("region")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Undated" })).toHaveCount(0);
-    await expect(page.locator(".library-card")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Undated" })).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Undated" })).toBeVisible();
+    await expect(page.locator(".library-card")).toHaveCount(2);
 
     expect(apiRequests).toEqual([]);
   });

@@ -4,9 +4,9 @@
   import { getAppContext } from "../app/context";
   import AppHeader from "../components/AppHeader.svelte";
   import PersonCard from "../components/PersonCard.svelte";
-  import { photoIdOf } from "../faces/filter";
   import { createPeopleView } from "../faces/people.svelte";
   import { createDuplicateSearch } from "../library/duplicate-search";
+  import { eventNames, eventPreviewUrl, peopleByPhoto, undatedPhotos } from "../library/event-view";
   import { groupByEvent, type LibraryEvent } from "../library/events";
   import { captureYear, clusterDuplicates, filterLibrary, groupByDay } from "../library/grouping";
   import Alert from "../ui/Alert.svelte";
@@ -35,11 +35,10 @@
   let checkingDuplicates = $state(false);
   let duplicateRun = 0;
   let viewMode = $state<"days" | "events">("days");
-  let selectedEvent = $state<string | null>(null);
+  let selectedEvent = $state<LibraryEvent | null>(null);
 
   const duplicateSearch = createDuplicateSearch();
   const peopleView = createPeopleView(() => photos);
-
   // Filter options come from the whole index, not from the current results.
   const years = $derived(
     [...new Set(photos.map(captureYear).filter((year): year is number => year !== undefined))].sort(
@@ -77,8 +76,8 @@
 
   const groups = $derived(groupByDay(visible));
   const events = $derived(groupByEvent(visible));
-  const activeEvent = $derived(events.find((event) => event.key === selectedEvent));
-  const grouped = $derived(mode === "all" && !duplicatesOnly && viewMode !== "events");
+  const undated = $derived(undatedPhotos(visible));
+  const peopleByPhotoId = $derived(peopleByPhoto(peopleView.named));
   // Only the duplicate view pays for the O(n²) comparison, and only over the
   // currently visible records, so search and the year/camera filters still apply.
   const clusters = $derived(duplicatesOnly ? clusterDuplicates(visible, duplicates) : []);
@@ -160,7 +159,8 @@
 
   // A filter change can remove the open event; fall back to the card list.
   $effect(() => {
-    if (selectedEvent !== null && !events.some((event) => event.key === selectedEvent)) {
+    const current = selectedEvent;
+    if (current !== null && !events.some((event) => event.key === current.key)) {
       selectedEvent = null;
     }
   });
@@ -284,19 +284,6 @@
     peopleView.clearSelection();
   }
 
-  // Named people are loaded on init and refreshed when the People panel opens,
-  // so event badges work even if the panel was never opened.
-  function eventPeople(event: LibraryEvent) {
-    const photoIds = new Set(event.photos.map((photo) => photo.id));
-
-    return peopleView.named.filter((person) =>
-      (person.members ?? []).some((member) => photoIds.has(photoIdOf(member))),
-    );
-  }
-
-  const eventPreview = (event: LibraryEvent): string | undefined =>
-    event.photos.map((photo) => previews[photo.id]).find((url) => url !== undefined);
-
   function toggleEvents(): void {
     viewMode = viewMode === "events" ? "days" : "events";
     duplicatesOnly = false;
@@ -310,8 +297,6 @@
       selectedEvent = null;
     }
   }
-
-  const reset = () => void showAll();
 </script>
 
 <svelte:head>
@@ -400,8 +385,12 @@
       <Button type="submit" size="md" class="min-h-11" disabled={query.trim() === ""}>Search</Button
       >
       {#if mode !== "all"}
-        <Button type="button" variant="ghost" size="md" class="min-h-11" onclick={reset}
-          >Show all</Button
+        <Button
+          type="button"
+          variant="ghost"
+          size="md"
+          class="min-h-11"
+          onclick={() => void showAll()}>Show all</Button
         >
       {/if}
     </form>
@@ -550,7 +539,7 @@
             >
           {/if}
           {#if mode !== "all"}
-            <Button variant="ghost" size="md" class="min-h-11" onclick={reset}
+            <Button variant="ghost" size="md" class="min-h-11" onclick={() => void showAll()}
               >Show all photos</Button
             >
           {/if}
@@ -589,21 +578,21 @@
         </div>
       {/if}
     {:else if viewMode === "events"}
-      {#if activeEvent !== undefined}
+      {#if selectedEvent !== null}
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-display text-lg leading-snug font-medium text-ink">
-            {activeEvent.label}
+            {selectedEvent.label}
           </h2>
           <Button variant="soft" size="md" class="min-h-11" onclick={() => (selectedEvent = null)}
             >All events</Button
           >
         </div>
         <ul class={photoGrid}>
-          {#each activeEvent.photos as photo (photo.id)}
+          {#each selectedEvent.photos as photo (photo.id)}
             {@render photoCard(photo)}
           {/each}
         </ul>
-      {:else if events.length === 0}
+      {:else if events.length === 0 && undated.length === 0}
         <Card padding="sm">
           <p class="text-sm leading-relaxed text-ink-muted">
             No dated photos to group into events.
@@ -611,14 +600,19 @@
         </Card>
       {:else}
         <div class="flex flex-col gap-4">
+          {#if events.length === 0}
+            <p class="text-sm leading-relaxed text-ink-muted">
+              Photos without a capture date aren't grouped into events.
+            </p>
+          {/if}
           {#each events as event (event.key)}
             <section
               class="flex flex-wrap items-start gap-4 rounded-md border border-line bg-panel p-4"
               aria-labelledby={`event-${event.key}`}
             >
-              {#if eventPreview(event) !== undefined}
+              {#if eventPreviewUrl(event, previews) !== undefined}
                 <div class="w-24 shrink-0">
-                  <img src={eventPreview(event)} {...thumbAttrs} />
+                  <img src={eventPreviewUrl(event, previews)} {...thumbAttrs} />
                 </div>
               {/if}
               <div class="flex min-w-0 flex-1 flex-col gap-3">
@@ -633,7 +627,7 @@
                     variant="soft"
                     size="md"
                     class="min-h-11"
-                    onclick={() => (selectedEvent = event.key)}>Open event</Button
+                    onclick={() => (selectedEvent = event)}>Open event</Button
                   >
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -641,16 +635,31 @@
                     >{event.photos.length}
                     {event.photos.length === 1 ? "photo" : "photos"}</Badge
                   >
-                  {#each eventPeople(event) as person (person.id)}
-                    <Badge tone="accent" size="sm">{person.name}</Badge>
+                  {#each eventNames(event, peopleByPhotoId) as name (name)}
+                    <Badge tone="accent" size="sm">{name}</Badge>
                   {/each}
                 </div>
               </div>
             </section>
           {/each}
+          {#if undated.length > 0}
+            <section class="flex flex-col gap-3" aria-labelledby="undated-heading">
+              <h2
+                id="undated-heading"
+                class="font-display text-lg leading-snug font-medium text-ink"
+              >
+                Undated
+              </h2>
+              <ul class={photoGrid}>
+                {#each undated as photo (photo.id)}
+                  {@render photoCard(photo)}
+                {/each}
+              </ul>
+            </section>
+          {/if}
         </div>
       {/if}
-    {:else if grouped}
+    {:else if mode === "all" && !duplicatesOnly}
       <div class="flex flex-col gap-8">
         {#each groups as group (group.key)}
           <section class="flex flex-col gap-3" aria-labelledby={`day-${group.key}`}>

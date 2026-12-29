@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { EVENT_DISTANCE_KM, EVENT_GAP_MS, eventLabel, groupByEvent } from "./events";
+import { EVENT_DISTANCE_KM, EVENT_GAP_MS, eventLabel, groupByEvent, hasEventDate } from "./events";
 import type { IndexedPhoto } from "./types";
 
 type Gps = NonNullable<IndexedPhoto["gps"]>;
@@ -115,6 +115,19 @@ describe("groupByEvent", () => {
     const events = groupByEvent(records);
 
     expect(events.map((event) => ids(event.photos))).toEqual([["p4"], ["p1", "p2", "p3"]]);
+  });
+
+  test("takes the short path across the date line for GPS distance", () => {
+    const start = localTime(2024, 5, 10, 12);
+    const hour = 60 * 60 * 1000;
+    const records = [
+      photo("west", start, { latitude: 0, longitude: 179.99 }),
+      photo("east", start + hour, { latitude: 0, longitude: -179.99 }),
+    ];
+
+    expect(ids(groupByEvent(records)[0]?.photos ?? [])).toEqual(["west", "east"]);
+    expect(hasEventDate(records[0])).toBe(true);
+    expect(hasEventDate(photo("undated"))).toBe(false);
   });
 
   test("ignores undated and invalid timestamps", () => {

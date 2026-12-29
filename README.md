@@ -251,11 +251,11 @@ into events instead of calendar days (mutually exclusive with Duplicates). A new
 starts after a gap of at least 6 hours between consecutive photos, or when a photo is more
 than 5 km from the most recent GPS-bearing photo in the event; missing GPS on one side
 never splits by distance. Because the split uses EXIF timestamps, a celebration crossing
-midnight stays one event, while photos without a valid date are excluded. Each card shows
-a date label (one day or a range), photo count, named people in the event and a preview;
-opening a card narrows the grid to that event, and **All events** returns to the list.
-Year, camera, people and semantic filters narrow the events without splitting one evening;
-an explicit empty state appears when there are no dated photos. Grouping is pure and local,
+midnight stays one event. Each card shows a date label (one day or a range), photo count,
+named people in the event and a preview; opening a card narrows the grid to that event, and
+**All events** returns to the list. Photos without a valid capture date stay visible in an
+**Undated** section below the events instead of disappearing. Year, camera, people and
+semantic filters narrow the events without splitting one evening. Grouping is pure and local,
 with no model, database schema or server change.
 
 The index lives in the same shared IndexedDB database (version 6) as profiles and

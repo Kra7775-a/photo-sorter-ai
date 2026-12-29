@@ -48,7 +48,8 @@ const SHORT_MONTHS = [
 
 const compareIds = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-const isDated = (photo: IndexedPhoto): photo is DatedPhoto =>
+/** Whether a photo carries a usable EXIF capture timestamp for event grouping. */
+export const hasEventDate = (photo: IndexedPhoto): photo is DatedPhoto =>
   photo.takenAt !== undefined &&
   Number.isFinite(photo.takenAt) &&
   Number.isFinite(new Date(photo.takenAt).getTime());
@@ -57,7 +58,9 @@ const isDated = (photo: IndexedPhoto): photo is DatedPhoto =>
 function distanceKm(a: Gps, b: Gps): number {
   const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;
   const deltaLat = toRadians(b.latitude - a.latitude);
-  const deltaLon = toRadians(b.longitude - a.longitude);
+  // Take the shorter way around the globe so 179°E to 179°W is ~2°, not ~358°.
+  const lonSpan = Math.abs(b.longitude - a.longitude) % 360;
+  const deltaLon = toRadians(Math.min(lonSpan, 360 - lonSpan));
   const sinLat = Math.sin(deltaLat / 2);
   const sinLon = Math.sin(deltaLon / 2);
   const h =
@@ -109,7 +112,7 @@ function toEvent(photos: DatedPhoto[]): LibraryEvent {
  */
 export function groupByEvent(records: readonly IndexedPhoto[]): LibraryEvent[] {
   const dated = records
-    .filter(isDated)
+    .filter(hasEventDate)
     .sort((a, b) => a.takenAt - b.takenAt || compareIds(a.id, b.id));
   const events: LibraryEvent[] = [];
   let current: DatedPhoto[] = [];
