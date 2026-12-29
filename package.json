@@ -49,7 +49,7 @@
     "@huggingface/transformers": "4.3.2",
     "@vladmandic/human": "3.3.6",
     "@zip.js/zip.js": "2.25.0",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.32",
     "bits-ui": "2.22.0",
     "client-zip": "2.5.1",
     "elysia": "2.0.0-rc.5",
