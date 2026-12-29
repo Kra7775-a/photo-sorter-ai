@@ -48,8 +48,9 @@
       {:else}
         <span
           class="flex h-full items-center justify-center px-1 text-center text-xs text-ink-muted"
-          >No photo</span
         >
+          No photo
+        </span>
       {/if}
     </div>
     <div class="min-w-0 flex-1">

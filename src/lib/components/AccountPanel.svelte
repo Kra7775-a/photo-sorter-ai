@@ -27,9 +27,9 @@
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-sm font-semibold text-ink">Account</h2>
-      <span class="max-w-full truncate text-xs text-ink-muted" title={email ?? ""}
-        >{email ?? ""}</span
-      >
+      <span class="max-w-full truncate text-xs text-ink-muted" title={email ?? ""}>
+        {email ?? ""}
+      </span>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">

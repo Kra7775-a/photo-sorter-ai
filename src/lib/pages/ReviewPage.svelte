@@ -205,8 +205,9 @@
       <a
         href="/app"
         class="inline-flex min-h-11 items-center rounded text-sm font-medium text-accent underline underline-offset-4 transition-colors outline-none hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-focus"
-        >Go to Sorter</a
       >
+        Go to Sorter
+      </a>
     </Card>
   {:else}
     <Card padding="none">
@@ -219,8 +220,10 @@
           <Dialog bind:open={confirmAccept} size="sm">
             {#snippet trigger()}Accept suggestions above 50% ({suggestible.length}){/snippet}
             {#snippet title()}Accept {suggestible.length} suggestions?{/snippet}
-            {#snippet description()}Accepts the suggested category for every undecided photo at or
-              above 50% confidence. Each decision can still be changed here.{/snippet}
+            {#snippet description()}
+              Accepts the suggested category for every undecided photo at or above 50% confidence.
+              Each decision can still be changed here.
+            {/snippet}
             <Button size="md" variant="soft" onclick={() => (confirmAccept = false)}>Cancel</Button>
             <Button size="md" onclick={acceptSuggestions}>Confirm</Button>
           </Dialog>
@@ -267,41 +270,43 @@
       {/if}
       {#if pageCount > 1}
         <div class="flex items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">
-          <Button size="md" variant="soft" disabled={page <= 1} onclick={() => (page -= 1)}
-            >Previous</Button
-          >
-          <Button size="md" variant="soft" disabled={page >= pageCount} onclick={() => (page += 1)}
-            >Next</Button
-          >
+          <Button size="md" variant="soft" disabled={page <= 1} onclick={() => (page -= 1)}>
+            Previous
+          </Button>
+          <Button size="md" variant="soft" disabled={page >= pageCount} onclick={() => (page += 1)}>
+            Next
+          </Button>
         </div>
       {/if}
     </Card>
   {/if}
   {#if view.total > 0}
     <div class="flex flex-wrap items-start gap-3 border-t border-line pt-6">
-      {#if actionError !== null}<div class="w-full">
+      {#if actionError !== null}
+        <div class="w-full">
           <Alert tone="danger" role="alert">{actionError}</Alert>
-        </div>{/if}
+        </div>
+      {/if}
       <div>
-        <Button size="md" disabled={view.busy || !view.archiveReady} onclick={rebuild}
-          >Save &amp; rebuild ZIP</Button
-        >
+        <Button size="md" disabled={view.busy || !view.archiveReady} onclick={rebuild}>
+          Save &amp; rebuild ZIP
+        </Button>
         <p class="mt-1 pl-1 text-xs text-ink-muted">Downloads photos-reviewed.zip</p>
       </div>
-      <Button variant="ghost" size="md" disabled={view.busy} onclick={report}
-        >Export report.csv</Button
-      >
+      <Button variant="ghost" size="md" disabled={view.busy} onclick={report}>
+        Export report.csv
+      </Button>
       <Button variant="ghost" size="md" disabled={view.busy} onclick={saveOnly}>Save only</Button>
       {#if saved}
-        <Button variant="ghost" size="md" tone="danger" disabled={view.busy} onclick={openClear}
-          >Clear review data</Button
-        >
+        <Button variant="ghost" size="md" tone="danger" disabled={view.busy} onclick={openClear}>
+          Clear review data
+        </Button>
         <Dialog bind:open={confirmClear} size="sm">
           {#snippet title()}Clear review data?{/snippet}
           {#snippet description()}Deletes your decisions and archive. Cannot be undone.{/snippet}
-          <Button size="md" variant="soft" class="mr-2" onclick={() => (confirmClear = false)}
-            >Cancel</Button
-          >
+          <Button size="md" variant="soft" class="mr-2" onclick={() => (confirmClear = false)}>
+            Cancel
+          </Button>
           <Button size="md" tone="danger" disabled={view.busy} onclick={clearData}>Confirm</Button>
         </Dialog>
       {/if}

@@ -31,19 +31,20 @@
     </a>
     <nav class="flex flex-wrap items-center gap-4 text-sm" aria-label="App navigation">
       <a href="/app" class={linkClass} aria-current={onSorter ? "page" : undefined}>Sorter</a>
-      <a href="/library" class={linkClass} aria-current={path === "/library" ? "page" : undefined}
-        >Library</a
-      >
+      <a href="/library" class={linkClass} aria-current={path === "/library" ? "page" : undefined}>
+        Library
+      </a>
       {#if view.reviewPending > 0}
-        <a href="/review" class={linkClass} aria-current={path === "/review" ? "page" : undefined}
-          >Review</a
-        >
+        <a href="/review" class={linkClass} aria-current={path === "/review" ? "page" : undefined}>
+          Review
+        </a>
       {/if}
-      <a href="/app#history" class={linkClass} aria-current={onHistory ? "page" : undefined}
-        >History</a
-      >
-      <a href="/help" class={linkClass} aria-current={path === "/help" ? "page" : undefined}>Help</a
-      >
+      <a href="/app#history" class={linkClass} aria-current={onHistory ? "page" : undefined}>
+        History
+      </a>
+      <a href="/help" class={linkClass} aria-current={path === "/help" ? "page" : undefined}>
+        Help
+      </a>
     </nav>
     {#if account.email === null}
       <a href="/sign-in" class={guestClass}>Sign in</a>

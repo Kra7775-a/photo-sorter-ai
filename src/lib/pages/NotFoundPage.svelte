@@ -26,8 +26,9 @@
       <a
         href="/app"
         class="rounded font-medium text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
-        >/app</a
-      >.
+      >
+        /app
+      </a>.
     </p>
     <Button href="/" variant="soft" size="md">Back to the homepage</Button>
   </section>

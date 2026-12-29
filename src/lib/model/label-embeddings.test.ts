@@ -50,11 +50,7 @@ describe("createLabelEmbedder", () => {
   });
 
   test("changing a prototype vector invalidates the cache", async () => {
-    let call = 0;
-    const compute = mock(async () => {
-      call += 1;
-      return [[1, 0]];
-    });
+    const compute = mock(async () => [[1, 0]]);
     const embed = createLabelEmbedder(compute);
 
     await embed(["cat"], [], { cat: [0, 1] });

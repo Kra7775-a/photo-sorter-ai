@@ -56,11 +56,11 @@
         Only the file name is kept; directories inside the archive are not preserved.
       </li>
       <li class="border-t border-line py-3 text-base leading-relaxed text-ink-muted">
-        Duplicate names get a <code class={codeClass}> (2)</code> suffix.
+        Duplicate names get a <code class={codeClass}>(2)</code> suffix.
       </li>
       <li class="border-t border-line py-3 text-base leading-relaxed text-ink-muted">
-        <code class={codeClass}>report.csv</code> at the root uses a BOM and CRLF line endings, and lists
-        source, category, confidence and status.
+        <code class={codeClass}>report.csv</code> at the root uses a BOM and CRLF line endings, and
+        lists source, category, confidence and status.
       </li>
       <li class="border-t border-line py-3 text-base leading-relaxed text-ink-muted">
         HEIC/TIFF files and images that fail to decode are skipped, but still appear in the report.
