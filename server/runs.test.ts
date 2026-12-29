@@ -270,4 +270,31 @@ describe("sort-run API", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid_body" });
   });
+
+  test("validates every required field and field type", async () => {
+    const base = makeRun(77, 1);
+    const cases: unknown[] = [
+      null,
+      42,
+      "text",
+      { ...base, clientRunId: "" },
+      { ...base, clientRunId: 42 },
+      { ...base, sourceName: null },
+      { ...base, createdAt: "now" },
+      { ...base, counts: null },
+      { ...base, counts: { ...base.counts, sorted: "1" } },
+      { ...base, counts: { ...base.counts, skipped: "1" } },
+      { ...base, counts: { ...base.counts, errors: "1" } },
+      { ...base, rows: "not an array" },
+    ];
+
+    for (const body of cases) {
+      const res = await post(api, "/api/runs", cookieA, body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_body" });
+    }
+
+    const atRowLimit = await post(api, "/api/runs", cookieA, makeRun(78, 20_000));
+    expect(atRowLimit.status).toBe(201);
+  });
 });

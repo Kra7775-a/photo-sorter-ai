@@ -94,8 +94,33 @@ describe("moveReviewFocus", () => {
     expect(press(at(rows, 0), "Enter").defaultPrevented).toBe(false);
     expect(press(at(rows, 0), " ").defaultPrevented).toBe(false);
     expect(press(at(rows, 0), "ArrowRight", { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(at(rows, 0), "ArrowRight", { altKey: true }).defaultPrevented).toBe(false);
+    expect(press(at(rows, 0), "ArrowRight", { metaKey: true }).defaultPrevented).toBe(false);
     expect(press(document, "ArrowRight").defaultPrevented).toBe(false);
+    const plain = document.createElement("button");
+    document.body.append(plain);
+    expect(press(plain, "ArrowRight").defaultPrevented).toBe(false);
     expect(focused()).toBe("row 0");
+  });
+
+  test("ignores a focused row that is not in the visible row list", () => {
+    const rows = makeRows([0, 0]);
+    const hidden = document.createElement("button");
+    hidden.dataset.reviewRow = "";
+    Object.defineProperty(hidden, "getClientRects", { value: () => [], configurable: true });
+    document.body.append(hidden);
+    at(rows, 0).focus();
+
+    expect(press(hidden, "ArrowRight").defaultPrevented).toBe(false);
+    expect(focused()).toBe("row 0");
+  });
+
+  test("vertical movement uses the count of rows sharing the focused top", () => {
+    const rows = makeRows([0, 100, 200]);
+    at(rows, 0).focus();
+
+    press(at(rows, 0), "ArrowDown");
+    expect(focused()).toBe("row 1");
   });
 
   test("does nothing at the ends of the row list", () => {

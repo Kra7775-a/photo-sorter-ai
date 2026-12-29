@@ -66,6 +66,14 @@ describe("searchIndexedPhotos", () => {
     expect(ids(searchIndexedPhotos(records, query, 2, -3))).toEqual(["a", "b"]);
   });
 
+  test("breaks ties by id with three or more equal scores and rejects negative limits", () => {
+    const records = [record("c", [127, 0]), record("a", [127, 0]), record("b", [127, 0])];
+    const query = Int8Array.from([127, 0]);
+
+    expect(ids(searchIndexedPhotos(records, query))).toEqual(["a", "b", "c"]);
+    expect(searchIndexedPhotos(records, query, -1)).toEqual([]);
+  });
+
   test("defaults to 60 results", () => {
     const records = Array.from({ length: 61 }, (_, index) =>
       record(`p-${String(index).padStart(2, "0")}`, [127, 0]),

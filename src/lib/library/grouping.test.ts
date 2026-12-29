@@ -43,13 +43,14 @@ describe("groupByDay", () => {
       record("u1"),
       record("dated", { takenAt: localTime(2024, 5, 1) }),
       record("u2", { takenAt: Number.NaN }),
+      record("u3", { takenAt: 1e20 }),
     ];
 
     const groups = groupByDay(records);
 
     expect(groups.map((group) => group.key)).toEqual(["2024-05-01", "undated"]);
     expect(groups[1]?.label).toBe("Undated");
-    expect(ids(groups[1]?.photos ?? [])).toEqual(["u1", "u2"]);
+    expect(ids(groups[1]?.photos ?? [])).toEqual(["u1", "u2", "u3"]);
   });
 
   test("returns no groups for an empty input", () => {
@@ -84,6 +85,7 @@ describe("filterLibrary", () => {
       "c",
       "d",
     ]);
+    expect(ids(filterLibrary(records, { camera: "" }))).toEqual(["a", "b", "c", "d"]);
   });
 
   test("filters by capture year in one pass", () => {

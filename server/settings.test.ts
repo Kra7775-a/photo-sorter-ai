@@ -144,5 +144,23 @@ describe("settings API", () => {
     const badBody = await put(api, cookieA, { payload: "labels", updatedAt: "now" });
     expect(badBody.status).toBe(400);
     expect(await badBody.json()).toEqual({ error: "invalid_body" });
+
+    for (const value of [null, 42, "text", { payload: { labels: ["ok", 7] }, updatedAt: 1 }]) {
+      const res = await put(api, cookieA, value);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_body" });
+    }
+  });
+
+  test("keeps the existing row on an equal updatedAt", async () => {
+    const res = await put(api, cookieA, {
+      payload: { labels: ["tie"] },
+      updatedAt: UPDATED_AT,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      payload: { labels: ["nature", "people"] },
+      updatedAt: UPDATED_AT,
+    });
   });
 });

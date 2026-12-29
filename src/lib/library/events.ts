@@ -50,9 +50,7 @@ const compareIds = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0
 
 /** Whether a photo carries a usable EXIF capture timestamp for event grouping. */
 export const hasEventDate = (photo: IndexedPhoto): photo is DatedPhoto =>
-  photo.takenAt !== undefined &&
-  Number.isFinite(photo.takenAt) &&
-  Number.isFinite(new Date(photo.takenAt).getTime());
+  photo.takenAt !== undefined && Number.isFinite(new Date(photo.takenAt).getTime());
 
 /** Great-circle distance in kilometers between two coordinates. */
 function distanceKm(a: Gps, b: Gps): number {

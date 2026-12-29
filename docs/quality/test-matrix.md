@@ -10,7 +10,7 @@ Stryker runs with `coverageAnalysis: "off"`, so it cannot reliably say which tes
 a mutant. The JSON report does include `killedBy` test names, but this matrix attributes tests
 to modules by convention (`X.test.ts`) plus a small override map for shared helpers.
 
-**Total:** 85.19% mutation score · 3870 killed · 168 timed out · 702 survived · 4740 mutants
+**Total:** 86.30% mutation score · 3921 killed · 168 timed out · 649 survived · 4738 mutants
 
 | Module | Test file(s) | Lines | Functions | K / T / S | Mutants | Score |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -19,8 +19,8 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `server/crypto.ts` | server/crypto.test.ts | 100.00% | 100.00% | 36 / 0 / 7 | 43 | 83.72% |
 | `server/db.ts` | server/db.test.ts | 100.00% | 100.00% | 12 / 0 / 0 | 12 | 100.00% |
 | `server/keys.ts` | server/static.test.ts | 100.00% | 100.00% | 7 / 0 / 0 | 7 | 100.00% |
-| `server/runs.ts` | server/runs.test.ts | 94.70% | 100.00% | 124 / 0 / 46 | 170 | 72.94% |
-| `server/settings.ts` | server/settings.test.ts | 98.48% | 100.00% | 67 / 0 / 18 | 85 | 78.82% |
+| `server/runs.ts` | server/runs.test.ts | 96.69% | 100.00% | 149 / 0 / 21 | 170 | 87.65% |
+| `server/settings.ts` | server/settings.test.ts | 100.00% | 100.00% | 77 / 0 / 8 | 85 | 90.59% |
 | `src/lib/app/auth.ts` | src/lib/app/controller.test.ts | 97.17% | 100.00% | 52 / 0 / 21 | 73 | 71.23% |
 | `src/lib/app/context.ts` | tests/e2e/* | – | – | 0 / 0 / 2 | 2 | 0.00% |
 | `src/lib/app/controller.ts` | src/lib/app/controller.test.ts | 99.13% | 96.97% | 117 / 0 / 36 | 153 | 76.47% |
@@ -59,12 +59,12 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/library/duplicates.ts` | src/lib/library/duplicates.test.ts | 100.00% | 100.00% | 72 / 10 / 14 | 96 | 85.42% |
 | `src/lib/library/duplicates.worker.ts` | src/lib/library/duplicates.worker.test.ts | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
 | `src/lib/library/event-view.ts` | src/lib/library/event-view.test.ts | 100.00% | 100.00% | 31 / 0 / 0 | 31 | 100.00% |
-| `src/lib/library/events.ts` | src/lib/library/events.test.ts | 100.00% | 100.00% | 97 / 0 / 24 | 121 | 80.17% |
+| `src/lib/library/events.ts` | src/lib/library/events.test.ts | 100.00% | 100.00% | 99 / 0 / 20 | 119 | 83.19% |
 | `src/lib/library/exif.ts` | src/lib/library/exif.test.ts; src/lib/library/exif-mocked.test.ts | 100.00% | 100.00% | 79 / 0 / 1 | 80 | 98.75% |
-| `src/lib/library/grouping.ts` | src/lib/library/grouping.test.ts | 97.75% | 100.00% | 97 / 0 / 16 | 113 | 85.84% |
-| `src/lib/library/indexer.ts` | src/lib/library/indexer.test.ts | 98.73% | 100.00% | 43 / 0 / 16 | 59 | 72.88% |
+| `src/lib/library/grouping.ts` | src/lib/library/grouping.test.ts | 97.75% | 100.00% | 100 / 0 / 13 | 113 | 88.50% |
+| `src/lib/library/indexer.ts` | src/lib/library/indexer.test.ts | 100.00% | 100.00% | 49 / 0 / 10 | 59 | 83.05% |
 | `src/lib/library/quantize.ts` | src/lib/library/quantize.test.ts | 100.00% | 100.00% | 6 / 0 / 0 | 6 | 100.00% |
-| `src/lib/library/search.ts` | src/lib/library/search.test.ts | 100.00% | 100.00% | 77 / 1 / 16 | 94 | 82.98% |
+| `src/lib/library/search.ts` | src/lib/library/search.test.ts | 100.00% | 100.00% | 79 / 1 / 14 | 94 | 85.11% |
 | `src/lib/library/store.ts` | src/lib/library/store.test.ts | 100.00% | 100.00% | 16 / 3 / 0 | 19 | 100.00% |
 | `src/lib/library/thumbnail.ts` | src/lib/library/thumbnail.test.ts | 95.83% | 100.00% | 18 / 1 / 10 | 29 | 65.52% |
 | `src/lib/model/engine.ts` | src/lib/model/engine.test.ts | 100.00% | 100.00% | 80 / 66 / 12 | 158 | 92.41% |
@@ -75,7 +75,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 | `src/lib/review/cluster.ts` | src/lib/review/cluster.test.ts | 100.00% | 100.00% | 60 / 2 / 13 | 75 | 82.67% |
 | `src/lib/review/controller.ts` | src/lib/review/controller.test.ts | 99.42% | 96.43% | 143 / 0 / 19 | 162 | 88.27% |
 | `src/lib/review/index-writer.ts` | src/lib/review/index-writer.test.ts | 100.00% | 100.00% | 7 / 0 / 1 | 8 | 87.50% |
-| `src/lib/review/keyboard.ts` | src/lib/review/keyboard.test.ts | 92.31% | 100.00% | 58 / 0 / 16 | 74 | 78.38% |
+| `src/lib/review/keyboard.ts` | src/lib/review/keyboard.test.ts | 100.00% | 100.00% | 61 / 0 / 13 | 74 | 82.43% |
 | `src/lib/review/rebuild.ts` | src/lib/review/rebuild.test.ts | 100.00% | 100.00% | 42 / 0 / 14 | 56 | 75.00% |
 | `src/lib/review/store.ts` | src/lib/review/store.test.ts | 100.00% | 100.00% | 47 / 1 / 1 | 49 | 97.96% |
 | `src/lib/review/suggestions.ts` | src/lib/review/suggestions.test.ts | 100.00% | 100.00% | 14 / 0 / 0 | 14 | 100.00% |
@@ -93,11 +93,11 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 ## Follow-ups
 
 - `src/lib/sync/controller.ts`: 48 survivors, score 74.87% — add assertions for the surviving branches in src/lib/sync/controller.test.ts.
-- `server/runs.ts`: 46 survivors, score 72.94% — add assertions for the surviving branches in server/runs.test.ts.
 - `src/lib/archive/naming.ts`: 39 survivors, score 86.22% — add assertions for the surviving branches in src/lib/archive/naming.test.ts.
 - `src/lib/app/controller.ts`: 36 survivors, score 76.47% — add assertions for the surviving branches in src/lib/app/controller.test.ts.
 - `src/lib/faces/filter.ts`: 36 survivors, score 78.05% — add assertions for the surviving branches in src/lib/faces/filter.test.ts.
 - `src/lib/faces/people.svelte.ts`: 36 survivors, score 81.63% — add assertions for the surviving branches in src/lib/faces/people.svelte.test.ts.
+- `server/runs.ts`: 21 survivors, score 87.65% — add assertions for the surviving branches in server/runs.test.ts.
 
 ### Sample surviving mutants
 
@@ -107,7 +107,7 @@ to modules by convention (`X.test.ts`) plus a small override map for shared help
 - `server/crypto.ts:18` — StringLiteral → `""`
 - `server/crypto.ts:61` — ConditionalExpression → `false`
 - `server/crypto.ts:61` — LogicalOperator → `nonce.length !== NONCE_BYTES && payload.length < AUTH_TAG_BYTES`
-- `server/runs.ts:85` — ConditionalExpression → `false`
-- `server/runs.ts:85` — LogicalOperator → `typeof value !== "object" && value === null`
-- `server/runs.ts:85` — ConditionalExpression → `false`
-- `server/settings.ts:30` — StringLiteral → ````
+- `src/lib/app/auth.ts:48` — ObjectLiteral → `{}`
+- `src/lib/app/auth.ts:52` — OptionalChaining → `data?.user.email`
+- `src/lib/app/auth.ts:52` — OptionalChaining → `data.user`
+- `src/lib/app/context.ts:12` — BlockStatement → `{}`

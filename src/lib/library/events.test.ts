@@ -51,6 +51,9 @@ describe("eventLabel", () => {
     expect(eventLabel(localTime(2023, 12, 31, 23), localTime(2024, 1, 1, 1))).toBe(
       "Dec 31, 2023 – Jan 1, 2024",
     );
+    expect(eventLabel(localTime(2023, 12, 31, 23), localTime(2024, 12, 1, 1))).toBe(
+      "Dec 31, 2023 – Dec 1, 2024",
+    );
   });
 });
 
@@ -166,5 +169,31 @@ describe("groupByEvent", () => {
     expect(ids(events[1]?.photos ?? [])).toEqual(["mid-a", "mid-b"]);
     expect(groupByEvent(records)).toEqual(events);
     expect(ids(records)).toEqual(["mid-b", "old", "mid-a", "new"]);
+  });
+
+  test("breaks timestamp ties by id regardless of input order", () => {
+    const base = localTime(2024, 3, 1, 12);
+    const events = groupByEvent([photo("c", base), photo("a", base), photo("b", base)]);
+
+    expect(events).toHaveLength(1);
+    expect(ids(events[0]?.photos ?? [])).toEqual(["a", "b", "c"]);
+  });
+
+  test("splits on GPS distance at the 5 km boundary away from the equator", () => {
+    const start = localTime(2024, 5, 10, 12);
+    const hour = 60 * 60 * 1000;
+    const base = { latitude: 55.7558, longitude: 37.6173 };
+
+    const under = groupByEvent([
+      photo("p1", start, base),
+      photo("p2", start + hour, { ...base, latitude: base.latitude + 0.0449 }),
+    ]);
+    expect(under).toHaveLength(1);
+
+    const over = groupByEvent([
+      photo("p1", start, base),
+      photo("p2", start + hour, { ...base, latitude: base.latitude + 0.0451 }),
+    ]);
+    expect(over).toHaveLength(2);
   });
 });
